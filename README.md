@@ -32,10 +32,15 @@ Open **http://127.0.0.1:8080**. The database is created automatically at `data/u
 - **Every question:** two progressive hints, a worked explanation, a three- or four-point rubric, a follow-up challenge, and primary-source further reading.
 - **12 structured curricula:** 192 lessons across 48 modules, from Foundation to Expert. Each course includes prerequisites, outcomes, worked examples, practical exercises, primary reading, linked practice, and a capstone.
 - **Four guided paths:** systems fundamentals, low-latency engineering, AI serving, and reliable distributed state.
-- **Practice sessions:** choose a topic, difficulty, length, and unattempted or due questions.
+- **Practice sessions:** choose a topic, difficulty, length, and unattempted, due, or previously failed questions. Timed exam mode runs a countdown in the tab title and settles the score when time expires.
+- **Review queue:** due-now and overdue counts with a 7-day forecast, a dedicated drill view, and a review pace setting (gentle, standard, or aggressive) that scales scheduled intervals.
+- **Keyboard practice:** number keys select options, Enter submits, J advances; shortcuts stay out of text fields and editors.
+- **Private notes:** a per-question note stored on your account, editable from the question page.
+- **Session history:** every recent attempt grouped by day with filters by topic and score band.
+- **Knowledge map:** per-topic mastery bars and a suggested focus topic on the overview.
 - **Accounts:** email/password registration, sign-in, server-side sessions, and sign-out.
 - **Progress:** answer history, saved questions, daily goals, streaks, activity map, per-topic mastery, XP, review scheduling, and JSON export.
-- **Study workspace:** drafts in session storage, a browser-local scratchpad, searchable library, global search, and responsive navigation.
+- **Study workspace:** drafts in session storage, a browser-local scratchpad, searchable library, global search, responsive navigation, and a light or dark theme.
 
 ## Honest assessment
 
