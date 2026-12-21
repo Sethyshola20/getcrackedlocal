@@ -57,6 +57,9 @@
 }
 .question-meta > a {
   font-weight: 500;
+  /* Theme accent, not the catalog color: the inlined topic color was a
+     light gray tuned for the dark theme and failed contrast in light. */
+  color: var(--accent);
 }
 .question-meta > span:last-child {
   display: flex;

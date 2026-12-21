@@ -188,12 +188,7 @@ export function QuestionPage() {
       <div className="question-layout">
         <article className="question-content">
           <div className="question-meta">
-            <Link
-              to={"/questions?topic=" + q.topic}
-              style={{ color: topic.color }}
-            >
-              {topic.name}
-            </Link>
+            <Link to={"/questions?topic=" + q.topic}>{topic.name}</Link>
             <span>·</span>
             <span>
               <Icon size={13} />

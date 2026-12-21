@@ -18,7 +18,11 @@
   --border: #2d2d2d;
   --border-strong: #4a4a4a;
   --muted: #8f8f8f;
-  --dim: #6d6d6d;
+  --dim: #929292;
+  /* Theme-owned accent: text-safe in both themes. Catalog colors used to be
+     inlined as --accent per element, which broke contrast in the light theme
+     (all catalog colors are a light gray tuned for dark). */
+  --accent: #d4d4d4;
   --highlight: #dddddd;
   --on-highlight: #202020;
   --text: #e8e8e8;
@@ -26,6 +30,11 @@
   --text-3: #adadad;
   --hover: #262626;
   --raised: #353535;
+  /* Heatmap intensity ladder: fills, not text — kept distinct from the
+     text-hierarchy tokens so contrast bumps never invert the ladder. */
+  --heat-low: #6d6d6d;
+  --heat-mid: #8f8f8f;
+  --heat-high: #cfcfcf;
   --success: #b1c68f;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   color-scheme: dark;
@@ -36,8 +45,9 @@
   --panel: #ffffff;
   --panel2: #f0efec;
   --border: #d8d5cf;
-  --muted: #6b6b6b;
-  --dim: #8b8881;
+  --muted: #5b5852;
+  --dim: #63605b;
+  --accent: #56534e;
   --highlight: #1a1a1a;
   --text: #1c1c1c;
   --border-strong: #c0bdb6;
@@ -46,6 +56,10 @@
   --hover: #e9e7e2;
   --raised: #e2e0da;
   --on-highlight: #f5f4f1;
+  /* Light ladder: warm grays, monotonically lighter with intensity. */
+  --heat-low: #c9c5bd;
+  --heat-mid: #a8a49c;
+  --heat-high: #56534e;
   --success: #5f7040;
   color-scheme: light;
   color: var(--text);

@@ -13,7 +13,7 @@ import { Link } from "react-router-dom";
 import { TopicMark } from "../../entities/curriculum/TopicMark";
 import { formats } from "../../entities/curriculum/labels";
 import { MASTERY_SCORE, type Attempt } from "../../entities/learning/model.ts";
-import { color, cx } from "../../shared/lib/styles";
+import { cx } from "../../shared/lib/styles";
 import { useOverlays } from "../../shared/state/OverlayProvider";
 import { Button } from "../../shared/ui/Button";
 import { Empty } from "../../shared/ui/Empty";
@@ -97,7 +97,8 @@ export function ProgressPage() {
                     d.count >= 3 && "more",
                     d.count >= 5 && "most",
                   )}
-                  aria-label={`${d.date}: ${d.count} attempts`}
+                  role="img"
+                  aria-label={`${d.date}: ${d.count} attempt${d.count !== 1 ? "s" : ""}`}
                 />
               ))}
             </div>
@@ -127,7 +128,6 @@ export function ProgressPage() {
                     to={"/questions?topic=" + t.id}
                     key={t.id}
                     className="mastery-row"
-                    style={color(t.color)}
                   >
                     <TopicMark topic={t} small />
                     <div>

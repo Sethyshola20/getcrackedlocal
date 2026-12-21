@@ -98,7 +98,7 @@ export function Sidebar({ mobile }: { mobile: boolean }) {
                   : ""
               }
             >
-              <Icon size={15} style={{ color: t.color }} />
+              <Icon size={15} style={{ color: "var(--accent)" }} />
               <span>{t.name}</span>
               <span className="topic-nav-count"></span>
             </Link>

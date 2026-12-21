@@ -2,7 +2,6 @@ import { ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { Topic } from "../../../entities/curriculum/model";
 import { TopicMark } from "../../../entities/curriculum/TopicMark";
-import { color } from "../../../shared/lib/styles";
 import { useWorkspace } from "../../workspace/WorkspaceProvider";
 
 export function TopicCard({ topic }: { topic: Topic }) {
@@ -11,11 +10,7 @@ export function TopicCard({ topic }: { topic: Topic }) {
     (q) => q.topic === topic.id && (data.progress[q.id]?.bestScore || 0) >= 80,
   ).length;
   return (
-    <Link
-      className="topic-card"
-      to={`/questions?topic=${topic.id}`}
-      style={color(topic.color)}
-    >
+    <Link className="topic-card" to={`/questions?topic=${topic.id}`}>
       <div className="topic-card-top">
         <TopicMark topic={topic} />
         <ArrowUpRight size={16} />

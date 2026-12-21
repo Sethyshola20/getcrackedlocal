@@ -42,11 +42,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <strong>{currentTitle}</strong>
       </div>
       <div className="top-actions">
-        <button
-          className="search-trigger"
-          onClick={() => openSearch()}
-          aria-label="Search questions"
-        >
+        {/* Named by its visible text ("Search anything…") so the accessible
+            name always matches what sighted users read. */}
+        <button className="search-trigger" onClick={() => openSearch()}>
           <Search size={15} />
           <span>Search anything...</span>
           <kbd>⌘ K</kbd>

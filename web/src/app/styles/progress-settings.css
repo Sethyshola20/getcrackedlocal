@@ -26,17 +26,17 @@
 }
 .heatmap .some,
 .heatmap-legend .some {
-  background: var(--dim);
-  border-color: var(--muted);
+  background: var(--heat-low);
+  border-color: var(--heat-mid);
 }
 .heatmap .more,
 .heatmap-legend .more {
-  background: var(--muted);
+  background: var(--heat-mid);
   border-color: var(--text-3);
 }
 .heatmap .most,
 .heatmap-legend .most {
-  background: var(--text-2);
+  background: var(--heat-high);
   border-color: var(--highlight);
 }
 .heatmap-legend {

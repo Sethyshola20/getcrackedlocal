@@ -59,8 +59,10 @@ export function ReviewQueue({
             {stats.overdue} OVERDUE · {stats.dueToday} DUE TODAY
           </div>
         </div>
+        {/* Layout wrapper only: each column carries its own `title` tooltip
+            and day label, and the surrounding group is labelled "Review
+            queue". An aria-label here sat on a roleless div (invalid ARIA). */}
         <div
-          aria-label="Next seven days"
           style={{
             flex: 1,
             display: "flex",

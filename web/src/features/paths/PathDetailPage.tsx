@@ -9,7 +9,7 @@ import {
 import { Link, useParams } from "react-router-dom";
 import { formats, levels } from "../../entities/curriculum/labels";
 import { pathIcon } from "../../entities/curriculum/presentation";
-import { color, cx } from "../../shared/lib/styles";
+import { cx } from "../../shared/lib/styles";
 import { Empty } from "../../shared/ui/Empty";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 
@@ -45,7 +45,7 @@ export function PathDetail() {
         <ArrowLeft size={14} />
         All learning paths
       </Link>
-      <div className="path-detail-hero" style={color(path.color)}>
+      <div className="path-detail-hero">
         <span className="path-symbol">
           <Icon size={28} />
         </span>

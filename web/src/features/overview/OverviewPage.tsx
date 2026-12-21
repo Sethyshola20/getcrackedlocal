@@ -13,7 +13,6 @@ import { Link, useNavigate } from "react-router-dom";
 import type { Question } from "../../entities/curriculum/model";
 import { TopicMark } from "../../entities/curriculum/TopicMark";
 import { useOverlays } from "../../shared/state/OverlayProvider";
-import { color } from "../../shared/lib/styles";
 import { Button } from "../../shared/ui/Button";
 import { SectionHeading } from "../../shared/ui/SectionHeading";
 import { Stat } from "../../shared/ui/Stat";
@@ -156,7 +155,6 @@ export function Overview() {
                 <div
                   key={topic.id}
                   style={{
-                    ...color(topic.color),
                     display: "flex",
                     alignItems: "center",
                     gap: 13,
@@ -213,7 +211,7 @@ export function Overview() {
               Focus next:{" "}
               <Link
                 to={"/questions?topic=" + focus.id}
-                style={{ color: "var(--text)" }}
+                style={{ color: "var(--text)", textDecoration: "underline" }}
               >
                 {focus.name}
               </Link>

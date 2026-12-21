@@ -2,7 +2,6 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import type { LearningPath } from "../../entities/curriculum/model";
 import { pathIcon } from "../../entities/curriculum/presentation";
-import { color } from "../../shared/lib/styles";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 
 export function PathCard({
@@ -18,11 +17,7 @@ export function PathCard({
     (id) => (data.progress[id]?.bestScore || 0) >= 80,
   ).length;
   return (
-    <Link
-      to={"/paths/" + path.id}
-      className="path-card"
-      style={color(path.color)}
-    >
+    <Link to={"/paths/" + path.id} className="path-card">
       <div className="path-card-top">
         <span className="path-symbol">
           <Icon size={21} strokeWidth={1.5} />
