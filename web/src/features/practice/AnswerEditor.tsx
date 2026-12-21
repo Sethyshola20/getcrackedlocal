@@ -11,6 +11,7 @@ import { formatIcon } from "../../entities/curriculum/presentation";
 import { cx } from "../../shared/lib/styles";
 
 import { ArrowRight, Check, ShieldCheck } from "lucide-react";
+import { applyChoiceSelection } from "./model";
 import { Button } from "../../shared/ui/Button";
 
 import type { QuestionWorkspace } from "./useQuestionWorkspace";
@@ -97,11 +98,11 @@ export function AnswerEditor(props: Props) {
                     checked={choices.includes(i)}
                     onChange={() =>
                       setChoices(
-                        q.format === "choice"
-                          ? [i]
-                          : choices.includes(i)
-                            ? choices.filter((c) => c !== i)
-                            : [...choices, i],
+                        applyChoiceSelection(
+                          choices,
+                          i,
+                          q.format === "multi_select",
+                        ),
                       )
                     }
                   />

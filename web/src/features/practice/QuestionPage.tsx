@@ -13,16 +13,21 @@ import {
   Search,
 } from "lucide-react";
 import Markdown from "react-markdown";
+import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Difficulty } from "../../entities/curriculum/Difficulty";
 import { formats } from "../../entities/curriculum/labels";
 import { formatIcon } from "../../entities/curriculum/presentation";
 import { cx } from "../../shared/lib/styles";
+import { useOverlays } from "../../shared/state/OverlayProvider";
 import { CodeBlock } from "../../shared/ui/CodeBlock";
 import { Empty } from "../../shared/ui/Empty";
 import { NotesPanel } from "./NotesPanel";
 
 import { levels } from "../../entities/curriculum/labels";
+
+import { applyChoiceSelection } from "./model";
+import { isTypingContext, resolveShortcut } from "./keyboard";
 
 import { useQuestionWorkspace } from "./useQuestionWorkspace";
 export function QuestionPage() {
@@ -61,6 +66,48 @@ export function QuestionPage() {
     next,
     retry,
   } = workspace;
+  const { dialog } = useOverlays();
+  useEffect(() => {
+    if (!q) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      // CodeMirror content, scratchpad and private note all type here:
+      // their keystrokes must never change selections.
+      if (isTypingContext(e.target)) return;
+      if (dialog) return; // an overlay (auth/search/session) owns the keyboard
+      if (submitting) return; // same gate that disables the submit buttons
+      const shortcut = resolveShortcut(e.key, e.metaKey, e.ctrlKey, e.altKey);
+      if (shortcut.type === "option") {
+        if (q.format !== "choice" && q.format !== "multi_select") return;
+        if (!q.options || shortcut.index >= q.options.length) return;
+        e.preventDefault();
+        setChoices(
+          applyChoiceSelection(
+            choices,
+            shortcut.index,
+            q.format === "multi_select",
+          ),
+        );
+        return;
+      }
+      if (shortcut.type === "submit") {
+        if (feedback) return; // already graded; the answer area is gone
+        // A focused button or link consumes Enter itself — never steal it.
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        if (tag === "BUTTON" || tag === "A") return;
+        e.preventDefault();
+        submit();
+        return;
+      }
+      if (shortcut.type === "next" && feedback && assessed) {
+        // Mirrors the "Next question" button, which is disabled until assessed.
+        e.preventDefault();
+        next();
+      }
+      // "prev": the workspace only exposes forward navigation, so k/p is a no-op.
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [q, dialog, submitting, feedback, assessed, choices, setChoices, submit, next]);
   if (!q)
     return error ? (
       <Empty
@@ -217,6 +264,19 @@ export function QuestionPage() {
               next={next}
               retry={retry}
             />
+          )}
+          {window.matchMedia?.("(pointer: fine)").matches && (
+            <p
+              aria-hidden="true"
+              style={{
+                color: "var(--muted)",
+                fontSize: 11,
+                fontFamily: "var(--mono)",
+                margin: "10px 0 0",
+              }}
+            >
+              1-9 select · enter submit · j next
+            </p>
           )}
           {error && (
             <p className="form-error" role="alert">
