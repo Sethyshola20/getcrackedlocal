@@ -54,6 +54,11 @@
 * {
   box-sizing: border-box;
 }
+/* The hidden attribute must beat any author display rule (e.g. the
+   settings page styling every .settings-section input as a visible field). */
+[hidden] {
+  display: none !important;
+}
 body {
   margin: 0;
 }

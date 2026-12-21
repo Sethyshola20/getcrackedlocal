@@ -116,6 +116,34 @@ test("summarizeAttempts rounds the average and counts distinct topics", () => {
   });
 });
 
+test("summarizeAttempts: pending attempts stay out of average and best", () => {
+  const attempts = [
+    attempt(1, at(0, 10, 0), "rust", -1),
+    attempt(2, at(0, 11, 0), "rust", -1),
+  ];
+  assert.deepEqual(summarizeAttempts(attempts), {
+    count: 2,
+    average: 0,
+    best: 0,
+    topicsTouched: 1,
+  });
+});
+
+test("summarizeAttempts: averages graded attempts only when mixed with pending", () => {
+  const attempts = [
+    attempt(1, at(0, 10, 0), "go", 60),
+    attempt(2, at(0, 11, 0), "go", -1),
+    attempt(3, at(-1, 9, 0), "rust", 80),
+  ];
+  // (80 + 60) / 2 = 70 — the pending attempt is practice, not a score.
+  assert.deepEqual(summarizeAttempts(attempts), {
+    count: 3,
+    average: 70,
+    best: 80,
+    topicsTouched: 2,
+  });
+});
+
 test("filterAttempts by topic keeps only that topic, newest first", () => {
   const attempts = [
     attempt(1, at(0, 10, 0), "go", 70),

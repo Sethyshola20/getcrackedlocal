@@ -111,7 +111,7 @@ export function Overview() {
         />
         <Stat
           label="Questions mastered"
-          value={String(completed).padStart(2, "0")}
+          value={String(completed)}
           icon={CheckCheck}
           sub={
             completed

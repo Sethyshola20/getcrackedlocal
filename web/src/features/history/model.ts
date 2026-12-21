@@ -73,15 +73,24 @@ export function groupAttemptsByDay(
 export function summarizeAttempts(attempts: Attempt[]): AttemptSummary {
   let total = 0;
   let best = 0;
+  let graded = 0;
   const topics = new Set<string>();
   for (const attempt of attempts) {
+    // Pending attempts carry the domain's Pending sentinel (-1) until the
+    // learner self-assesses; they are practice, not scores, so they stay
+    // out of the average and the best.
+    if (attempt.score < 0) {
+      topics.add(attempt.topic);
+      continue;
+    }
     total += attempt.score;
     if (attempt.score > best) best = attempt.score;
+    graded++;
     topics.add(attempt.topic);
   }
   return {
     count: attempts.length,
-    average: attempts.length ? Math.round(total / attempts.length) : 0,
+    average: graded ? Math.round(total / graded) : 0,
     best,
     topicsTouched: topics.size,
   };
@@ -93,6 +102,10 @@ export function filterAttempts(
 ): Attempt[] {
   const matches = attempts.filter((attempt) => {
     if (filters.topic && attempt.topic !== filters.topic) return false;
+    // Pending attempts (-1, awaiting self-assessment) are neither passed nor
+    // struggled: they only surface under "All scores".
+    if (attempt.score < 0 && (filters.minScore !== undefined || filters.maxScore !== undefined))
+      return false;
     if (filters.minScore !== undefined && attempt.score < filters.minScore)
       return false;
     if (filters.maxScore !== undefined && attempt.score > filters.maxScore)

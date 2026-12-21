@@ -288,7 +288,13 @@ export function HistoryPage() {
                         fontSize: 13,
                       }}
                     >
-                      <span style={chipStyle(a.score)}>{a.score}%</span>
+                      {a.score < 0 ? (
+                        <span style={{ ...chipStyle(a.score), fontSize: 9, letterSpacing: "0.5px" }}>
+                          pending
+                        </span>
+                      ) : (
+                        <span style={chipStyle(a.score)}>{a.score}%</span>
+                      )}
                       <Link
                         to={`/questions/${a.questionId}`}
                         style={{

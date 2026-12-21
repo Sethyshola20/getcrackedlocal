@@ -205,7 +205,7 @@
   padding: 18px;
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: #2121214d;
+  background: var(--panel);
   color: var(--muted);
 }
 .library-info > svg {
