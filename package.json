@@ -11,6 +11,7 @@
     "start": "go run ./cmd/server",
     "test": "npm run test:web && go test ./internal/... ./cmd/...",
     "format": "prettier --write web/src web/tests web/vite.config.ts web/tsconfig.json package.json README.md && gofmt -w cmd internal",
+    "lint": "golangci-lint run ./...",
     "test:web": "npm --prefix web test"
   },
   "devDependencies": {

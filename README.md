@@ -97,7 +97,12 @@ To add questions, edit `internal/adapters/catalog/questions/<topic>.json` and re
 ```sh
 npm test
 npm --prefix web run build
+npm run lint
 ```
+
+Lint uses [golangci-lint](https://golangci-lint.run) v2 (install with `brew install golangci-lint` or the upstream install script).
+
+CI: GitHub Actions runs gofmt, lint, go test, web tests, build on every push.
 
 The tests cover registration, password hashing, session invalidation, account isolation, grading, rubric persistence, one-time assessment, review scheduling, origin protection, exports, SQLite restart persistence, and the completeness of all 360 questions.
 
