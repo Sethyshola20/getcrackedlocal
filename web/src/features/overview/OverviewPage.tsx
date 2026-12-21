@@ -21,6 +21,7 @@ import { QuestionRow } from "../library/components/QuestionRow";
 import { TopicCard } from "../library/components/TopicCard";
 import { PathCard } from "../paths/PathCard";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
+import { OnboardingCard } from "./OnboardingCard";
 import { focusSuggestion, topicMastery } from "./knowledge";
 import { StackIllustration } from "./StackIllustration";
 
@@ -141,6 +142,7 @@ export function Overview() {
           }
         />
       </div>
+      <OnboardingCard />
       {data.questions.length > 0 && (
         <section style={{ marginTop: 30 }}>
           <SectionHeading
