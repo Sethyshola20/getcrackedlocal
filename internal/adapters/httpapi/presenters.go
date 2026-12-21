@@ -215,3 +215,17 @@ func formatTime(t time.Time) string {
 	}
 	return t.UTC().Format(time.RFC3339)
 }
+
+// parseTime is formatTime's inverse for payload timestamps: an absent or
+// unparseable value becomes the zero time, which the merge policy treats as
+// "no timestamp" rather than an error.
+func parseTime(value string) time.Time {
+	if value == "" {
+		return time.Time{}
+	}
+	parsed, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return time.Time{}
+	}
+	return parsed.UTC()
+}

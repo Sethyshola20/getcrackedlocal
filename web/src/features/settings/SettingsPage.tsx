@@ -1,14 +1,16 @@
-import type { FormEvent } from "react";
-import { useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useOverlays } from "../../shared/state/OverlayProvider";
 import { authApi } from "../auth/api";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { settingsApi } from "./api";
+import { summarizeRestore } from "./restore";
 
 import {
   ArrowDownToLine,
   ArrowRight,
+  ArrowUpFromLine,
   Check,
   Gauge,
   LoaderCircle,
@@ -32,6 +34,10 @@ import {
   type ReviewPace,
 } from "./pace";
 
+// Mirrors the server's per-route cap for POST /api/import; the server remains
+// the authority, this only spares the user a doomed upload.
+const MAX_RESTORE_BYTES = 16 * 1024 * 1024;
+
 export function SettingsPage() {
   const { data, refresh } = useWorkspace();
   const { auth, toast } = useOverlays();
@@ -46,6 +52,13 @@ export function SettingsPage() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [theme, setThemeState] = useState<Theme>(() => getTheme());
+  const [restoreFile, setRestoreFile] = useState<{
+    name: string;
+    payload: string;
+  } | null>(null),
+    [restoreBusy, setRestoreBusy] = useState(false),
+    [restoreError, setRestoreError] = useState("");
+  const restoreInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   function pickTheme(next: Theme) {
     setThemeState(next);
@@ -96,6 +109,46 @@ export function SettingsPage() {
       toast("You’re signed out. Your progress is safe.");
     } catch (e) {
       setError((e as Error).message);
+    }
+  }
+  async function pickRestoreFile(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    // Reset the input so picking the same file again still fires a change.
+    e.target.value = "";
+    if (!file) return;
+    // The server enforces this cap too; checking here avoids uploading a
+    // file that can only be rejected.
+    if (file.size > MAX_RESTORE_BYTES) {
+      setRestoreFile(null);
+      setRestoreError("That file is too large to restore (16 MB limit).");
+      return;
+    }
+    try {
+      const text = await file.text();
+      const parsed: unknown = JSON.parse(text);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+        throw new Error("not an object");
+      }
+      setRestoreError("");
+      setRestoreFile({ name: file.name, payload: text });
+    } catch {
+      setRestoreFile(null);
+      setRestoreError("That file is not an Understack export (invalid JSON).");
+    }
+  }
+  async function confirmRestore() {
+    if (!restoreFile) return;
+    setRestoreBusy(true);
+    setRestoreError("");
+    try {
+      const result = await settingsApi.restore(restoreFile.payload);
+      setRestoreFile(null);
+      await refresh();
+      toast(summarizeRestore(result.imported));
+    } catch (e) {
+      setRestoreError((e as Error).message);
+    } finally {
+      setRestoreBusy(false);
     }
   }
   return (
@@ -257,6 +310,52 @@ export function SettingsPage() {
                 <ArrowDownToLine size={16} />
                 Download Anki deck (CSV)
               </a>
+              <p>
+                Restore an exported file to this account. Adds what isn’t
+                already here. Existing answers and notes stay.
+              </p>
+              <input
+                ref={restoreInput}
+                type="file"
+                accept=".json,application/json"
+                hidden
+                aria-label="Restore from exported file"
+                onChange={pickRestoreFile}
+              />
+              <button
+                className="button secondary"
+                type="button"
+                disabled={restoreBusy}
+                onClick={() => restoreInput.current?.click()}
+              >
+                <ArrowUpFromLine size={16} />
+                Restore from file
+              </button>
+              {restoreFile && (
+                <p role="status">
+                  Merge “{restoreFile.name}” into your account — nothing is
+                  deleted.{" "}
+                  <button
+                    type="button"
+                    disabled={restoreBusy}
+                    onClick={confirmRestore}
+                  >
+                    {restoreBusy ? (
+                      <LoaderCircle size={16} className="spin" />
+                    ) : (
+                      "Restore"
+                    )}
+                  </button>{" "}
+                  <button type="button" onClick={() => setRestoreFile(null)}>
+                    Cancel
+                  </button>
+                </p>
+              )}
+              {restoreError && (
+                <p className="form-error" role="alert">
+                  {restoreError}
+                </p>
+              )}
             </div>
             <div className="settings-section">
               <button className="logout-button" onClick={logout}>

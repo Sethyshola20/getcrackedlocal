@@ -29,6 +29,7 @@ type Practice interface {
 	CompleteLesson(context.Context, learning.LearnerID, string, bool) error
 	SaveNote(context.Context, learning.LearnerID, string, string) (learning.Note, error)
 	ClearNote(context.Context, learning.LearnerID, string) error
+	Restore(context.Context, learning.LearnerID, learningapp.RestoreInput) (learningapp.RestoreCounts, error)
 }
 type Workspace interface {
 	Dashboard(context.Context, *identity.Account) (workspace.Snapshot, error)

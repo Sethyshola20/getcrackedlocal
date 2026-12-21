@@ -19,7 +19,17 @@ type Transaction interface {
 	Attempt(context.Context, domain.LearnerID, domain.AttemptID) (domain.Attempt, error)
 	AddAttempt(context.Context, domain.Attempt) (domain.AttemptID, error)
 	SaveAssessment(context.Context, domain.Attempt) error
+	// HasAttempt reports whether the learner already holds an attempt with
+	// the same natural key (question, score, created_at, answer, choices),
+	// which is how a restored export avoids duplicating rows.
+	HasAttempt(context.Context, domain.LearnerID, domain.Attempt) (bool, error)
 	Progress(context.Context, domain.LearnerID, string) (domain.Progress, error)
+	// ExistingProgress, ExistingNote and ExistingLesson are presence-aware
+	// reads: unlike Progress they distinguish "no row" from a zero row, so
+	// merge policy can keep an existing row untouched.
+	ExistingProgress(context.Context, domain.LearnerID, string) (domain.Progress, bool, error)
+	ExistingNote(context.Context, domain.LearnerID, string) (domain.Note, bool, error)
+	ExistingLesson(context.Context, domain.LearnerID, string) (bool, error)
 	SaveProgress(context.Context, domain.Progress) error
 	SaveLesson(context.Context, domain.LessonProgress) error
 	SaveNote(context.Context, domain.Note) error

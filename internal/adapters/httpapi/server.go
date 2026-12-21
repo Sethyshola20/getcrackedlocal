@@ -46,6 +46,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /api/attempts/{id}", s.attempt)
 	mux.HandleFunc("GET /api/export", s.export)
 	mux.HandleFunc("GET /api/export/anki.csv", s.exportAnki)
+	mux.HandleFunc("POST /api/import", s.importData)
 	mux.HandleFunc("GET /api/courses/{id}", s.course)
 	mux.HandleFunc("PUT /api/lessons/{id}/progress", s.lessonProgress)
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { fail(w, 404, "This endpoint does not exist.") })

@@ -24,7 +24,75 @@ func (t *learningTransaction) AddAttempt(ctx context.Context, a domain.Attempt) 
 		return 0, err
 	}
 	id, err := r.LastInsertId()
-	return domain.AttemptID(id), err
+	if err != nil {
+		return 0, err
+	}
+	// An attempt restored from an export may already carry its rubric
+	// assessment; live submissions never do (SaveAssessment adds it after
+	// reflection), so this insert only fires on the restore path.
+	if len(a.Criteria) > 0 {
+		criteria, err := json.Marshal(a.Criteria)
+		if err != nil {
+			return 0, err
+		}
+		if _, err = t.tx.ExecContext(ctx, "INSERT INTO assessments(attempt_id,criteria) VALUES(?,?)", id, string(criteria)); err != nil {
+			return 0, err
+		}
+	}
+	return domain.AttemptID(id), nil
+}
+
+// HasAttempt reports whether the learner already holds an attempt with the
+// same natural key: question_id, score, created_at, answer, choices and
+// elapsed_seconds — the fields an export preserves verbatim, so re-importing
+// a payload is a no-op. Only the rubric criteria stay outside the key on
+// purpose: the user may have re-assessed nothing but those.
+func (t *learningTransaction) HasAttempt(ctx context.Context, user domain.LearnerID, a domain.Attempt) (bool, error) {
+	choices, err := json.Marshal(a.Choices)
+	if err != nil {
+		return false, err
+	}
+	var exists bool
+	err = t.tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM attempts WHERE user_id=? AND question_id=? AND score=? AND created_at=? AND answer=? AND choices=? AND elapsed_seconds=?)", a.LearnerID, a.QuestionID, a.Score, timestamp(a.CreatedAt), a.Answer, string(choices), a.ElapsedSeconds).Scan(&exists)
+	return exists, err
+}
+
+// ExistingProgress is a presence-aware progress read: false means no row for
+// this learner and question, not a zero-valued row.
+func (t *learningTransaction) ExistingProgress(ctx context.Context, user domain.LearnerID, id string) (domain.Progress, bool, error) {
+	p, err := scanProgress(t.tx.QueryRowContext(ctx, "SELECT "+progressColumns+" FROM progress WHERE user_id=? AND question_id=?", user, id))
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.Progress{}, false, nil
+	}
+	if err != nil {
+		return domain.Progress{}, false, err
+	}
+	return p, true, nil
+}
+
+// ExistingNote is a presence-aware note read for merge decisions.
+func (t *learningTransaction) ExistingNote(ctx context.Context, user domain.LearnerID, id string) (domain.Note, bool, error) {
+	n := domain.Note{LearnerID: user}
+	var updated string
+	err := t.tx.QueryRowContext(ctx, "SELECT question_id,body,updated_at FROM notes WHERE user_id=? AND question_id=?", user, id).Scan(&n.QuestionID, &n.Body, &updated)
+	if errors.Is(err, sql.ErrNoRows) {
+		return domain.Note{}, false, nil
+	}
+	if err != nil {
+		return domain.Note{}, false, err
+	}
+	if n.UpdatedAt, err = parseTime(updated); err != nil {
+		return domain.Note{}, false, err
+	}
+	return n, true, nil
+}
+
+// ExistingLesson reports whether the learner already has a progress row for
+// the lesson, which is the "existing rows win" guard on restore.
+func (t *learningTransaction) ExistingLesson(ctx context.Context, user domain.LearnerID, id string) (bool, error) {
+	var exists bool
+	err := t.tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM lesson_progress WHERE user_id=? AND lesson_id=?)", user, id).Scan(&exists)
+	return exists, err
 }
 func (t *learningTransaction) SaveAssessment(ctx context.Context, a domain.Attempt) error {
 	result, err := t.tx.ExecContext(ctx, "UPDATE attempts SET score=? WHERE id=? AND user_id=? AND score=-1", a.Score, a.ID, a.LearnerID)

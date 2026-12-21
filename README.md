@@ -39,7 +39,7 @@ Open **http://127.0.0.1:8080**. The database is created automatically at `data/u
 - **Session history:** every recent attempt grouped by day with filters by topic and score band.
 - **Knowledge map:** per-topic mastery bars and a suggested focus topic on the overview.
 - **Accounts:** email/password registration, sign-in, server-side sessions, and sign-out.
-- **Progress:** answer history, saved questions, daily goals, streaks, activity map, per-topic mastery, XP, review scheduling, JSON export, and an Anki-compatible CSV deck of the whole question bank.
+- **Progress:** answer history, saved questions, daily goals, streaks, activity map, per-topic mastery, XP, review scheduling, JSON export, an additive JSON restore of an export (adds what isn't already there; never deletes), and an Anki-compatible CSV deck of the whole question bank.
 - **Study workspace:** drafts in session storage, a browser-local scratchpad, searchable library, global search, responsive navigation, and a light or dark theme.
 
 ## Honest assessment
