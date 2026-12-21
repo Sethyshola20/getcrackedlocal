@@ -5,6 +5,10 @@ export type SessionFilters = {
   difficulty: string;
   source: string;
 };
+export const EXAM_COUNTS = [5, 10, 20];
+export const EXAM_MINUTES = [10, 20, 40];
+export const MISTAKE_SCORE_LIMIT = 60;
+export const APP_TITLE = "Understack — Build deeper understanding.";
 export function eligibleQuestions(
   questions: Question[],
   progress: Record<string, Progress>,
@@ -19,9 +23,31 @@ export function eligibleQuestions(
       (filters.source !== "due" ||
         (!!p?.dueAt && Date.parse(p.dueAt) <= now)) &&
       (filters.source !== "new" || !p?.attempts) &&
-      (filters.source !== "saved" || p?.bookmarked)
+      (filters.source !== "saved" || p?.bookmarked) &&
+      (filters.source !== "mistakes" ||
+        (!!p?.attempts && p.bestScore < MISTAKE_SCORE_LIMIT))
     );
   });
+}
+export function examDeadline(minutes: number, now: number): number {
+  return now + minutes * 60_000;
+}
+export function remainingSeconds(deadline: number, now: number): number {
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
+}
+export function formatRemaining(seconds: number): string {
+  const safe = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(safe / 60);
+  const rest = safe % 60;
+  return (
+    String(minutes).padStart(2, "0") + ":" + String(rest).padStart(2, "0")
+  );
+}
+export function isExpired(deadline: number, now: number): boolean {
+  return now >= deadline;
+}
+export function examTitle(remaining: number): string {
+  return `⏱ ${formatRemaining(remaining)} — Understack`;
 }
 export function chooseSession(
   questions: Question[],

@@ -1,4 +1,51 @@
 import { parseStoredJSON, tabStorage } from "../../shared/storage/browser.ts";
+
+export const EXAM_KEY = "understack-session-exam";
+export type ExamState = {
+  deadline: number;
+  limitMinutes: number;
+  total: number;
+  expired?: boolean;
+};
+
+function writeExam(state: ExamState): boolean {
+  return tabStorage.write(EXAM_KEY, JSON.stringify(state));
+}
+
+export function readExam(): ExamState | null {
+  const stored = parseStoredJSON(tabStorage.read(EXAM_KEY));
+  if (!stored || typeof stored !== "object" || Array.isArray(stored))
+    return null;
+  const { deadline, limitMinutes, total, expired } = stored as Record<
+    string,
+    unknown
+  >;
+  if (typeof deadline !== "number" || !Number.isFinite(deadline)) return null;
+  return {
+    deadline,
+    limitMinutes: typeof limitMinutes === "number" ? limitMinutes : 0,
+    total: typeof total === "number" ? total : 0,
+    expired: expired === true,
+  };
+}
+
+export function startExam(
+  deadline: number,
+  limitMinutes: number,
+  total: number,
+): boolean {
+  return writeExam({ deadline, limitMinutes, total });
+}
+
+export function markExamExpired(): boolean {
+  const exam = readExam();
+  if (!exam || exam.expired) return false;
+  return writeExam({ ...exam, expired: true });
+}
+
+export function clearExam(): boolean {
+  return tabStorage.remove(EXAM_KEY);
+}
 export function readSession() {
   const storedIDs = parseStoredJSON(tabStorage.read("understack-session"));
   const storedResults = parseStoredJSON(
@@ -24,6 +71,7 @@ export function readSession() {
   return { ids, results };
 }
 export function startSession(ids: string[]): boolean {
+  clearExam();
   const saved = tabStorage.write("understack-session", JSON.stringify(ids));
   const reset = tabStorage.write("understack-session-results", "{}");
   return saved && reset;

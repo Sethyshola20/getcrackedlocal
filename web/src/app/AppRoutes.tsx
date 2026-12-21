@@ -1,6 +1,7 @@
 import { ArrowRight, Search } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Link, Route, Routes, useLocation } from "react-router-dom";
+import { ExamWatch } from "../features/sessions/ExamWatch";
 import { Empty } from "../shared/ui/Empty";
 const Overview = lazy(() =>
   import("../features/overview/OverviewPage").then((module) => ({
@@ -58,6 +59,7 @@ export function AppRoutes() {
         </div>
       }
     >
+      <ExamWatch />
       <Routes>
         <Route path="/" element={<Overview />} />
         <Route path="/questions" element={<Library />} />

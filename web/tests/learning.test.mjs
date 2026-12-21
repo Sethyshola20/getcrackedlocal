@@ -172,6 +172,63 @@ test("sessions respect focus, saved state and exact due boundary", () => {
     ["borrow"],
   );
 });
+test("mistake drill collects attempted questions that were never passed", () => {
+  assert.deepEqual(
+    ids(
+      eligibleQuestions(
+        questions,
+        progress,
+        { topic: "", difficulty: "", source: "mistakes" },
+        now,
+      ),
+    ),
+    ["queue"],
+  );
+  assert.deepEqual(
+    ids(
+      eligibleQuestions(
+        questions,
+        progress,
+        { topic: "rust", difficulty: "Foundation", source: "mistakes" },
+        now,
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    ids(
+      eligibleQuestions(
+        questions,
+        { queue: { ...progress.queue, bestScore: 60 } },
+        { topic: "", difficulty: "", source: "mistakes" },
+        now,
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    ids(
+      eligibleQuestions(
+        questions,
+        { queue: { ...progress.queue, attempts: 0 } },
+        { topic: "", difficulty: "", source: "mistakes" },
+        now,
+      ),
+    ),
+    [],
+  );
+  assert.deepEqual(
+    ids(
+      eligibleQuestions(
+        questions,
+        { queue: { ...progress.queue, bestScore: 59 } },
+        { topic: "go", difficulty: "Advanced", source: "mistakes" },
+        now,
+      ),
+    ),
+    ["queue"],
+  );
+});
 test("session selection does not mutate catalog and never repeats a question", () => {
   const original = ids(questions);
   const picked = chooseSession(questions, 10, () => 0);

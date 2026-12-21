@@ -1,10 +1,11 @@
 import { useOverlays } from "../../shared/state/OverlayProvider";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
-import { summarizeSession } from "./model";
-import { readSession } from "./storage";
+import { isExpired, summarizeSession } from "./model";
+import { clearExam, readExam, readSession } from "./storage";
 
 import { ArrowRight, ArrowUpRight, CheckCheck, Circle } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useEffect, useState } from "react";
 import { Difficulty } from "../../entities/curriculum/Difficulty";
 import { formats } from "../../entities/curriculum/labels";
 import { cx } from "../../shared/lib/styles";
@@ -20,6 +21,14 @@ export function SessionComplete() {
     results,
     data.questions,
   );
+  // The exam snapshot is captured once: the mount effect below immediately
+  // clears the stored clock, so re-renders must not lose the expiry marker.
+  const [exam] = useState(() => readExam());
+  const expired =
+    !!exam && (exam.expired || isExpired(exam.deadline, Date.now()));
+  useEffect(() => {
+    if (readExam()) clearExam();
+  }, []);
   return (
     <>
       <div className="session-complete-hero">
@@ -28,15 +37,36 @@ export function SessionComplete() {
         </span>
         <div className="eyebrow">A LITTLE DEEPER THAN BEFORE</div>
         <h1>
-          {scores.length
-            ? "That was time well spent."
-            : "A good session starts with a question."}
+          {expired
+            ? "Time’s up."
+            : scores.length
+              ? "That was time well spent."
+              : "A good session starts with a question."}
         </h1>
         <p>
-          {scores.length
-            ? "Take a breath. Let the ideas settle. Your next connection can wait."
-            : "Pick a focus and give your curiosity a little room."}
+          {expired
+            ? "The clock ran out. Everything you answered before the deadline is below."
+            : scores.length
+              ? "Take a breath. Let the ideas settle. Your next connection can wait."
+              : "Pick a focus and give your curiosity a little room."}
         </p>
+        {expired && (
+          <p
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "6px 14px",
+              border: "1px solid var(--border)",
+              borderRadius: 999,
+              background: "var(--panel)",
+              color: "var(--muted)",
+              fontSize: 13,
+            }}
+          >
+            ⏱ Time expired — answers up to the deadline are counted below.
+          </p>
+        )}
         {scores.length > 0 && (
           <div className="session-totals">
             <div>
