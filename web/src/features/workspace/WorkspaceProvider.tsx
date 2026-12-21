@@ -8,12 +8,17 @@ import {
   useRef,
   useState,
 } from "react";
+import type { Note } from "../../entities/learning/model";
 import { Button } from "../../shared/ui/Button";
 import { Logo } from "../../shared/ui/Logo";
 import { workspaceApi } from "./api";
 import type { Bootstrap } from "./model";
 
-type Workspace = { data: Bootstrap; refresh: () => Promise<void> };
+type Workspace = {
+  data: Bootstrap;
+  refresh: () => Promise<void>;
+  patchNote: (questionId: string, note: Note | null) => void;
+};
 const Context = createContext<Workspace | null>(null);
 export function useWorkspace() {
   const value = useContext(Context);
@@ -39,6 +44,21 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       revision.current++;
     };
   }, [refresh]);
+  // Keep the shared snapshot in step with note mutations so other
+  // views (and a later remount of the panel) see the saved state
+  // without a full bootstrap refetch.
+  const patchNote = useCallback(
+    (questionId: string, note: Note | null) => {
+      setData((current) => {
+        if (!current) return current;
+        const notes = { ...current.notes };
+        if (note) notes[questionId] = note;
+        else delete notes[questionId];
+        return { ...current, notes };
+      });
+    },
+    [],
+  );
   if (error)
     return (
       <div className="boot">
@@ -59,6 +79,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       </div>
     );
   return (
-    <Context.Provider value={{ data, refresh }}>{children}</Context.Provider>
+    <Context.Provider value={{ data, refresh, patchNote }}>
+      {children}
+    </Context.Provider>
   );
 }

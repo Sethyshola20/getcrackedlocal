@@ -114,3 +114,14 @@ func (s *Practice) CompleteLesson(ctx context.Context, learner domain.LearnerID,
 	p := domain.LessonProgress{LearnerID: learner, LessonID: id, Completed: completed, UpdatedAt: s.clock.Now()}
 	return s.uow.WithinTransaction(ctx, func(tx Transaction) error { return tx.SaveLesson(ctx, p) })
 }
+func (s *Practice) SaveNote(ctx context.Context, learner domain.LearnerID, id string, body string) (domain.Note, error) {
+	if _, err := s.Question(id); err != nil {
+		return domain.Note{}, err
+	}
+	note := domain.Note{LearnerID: learner, QuestionID: id, Body: body, UpdatedAt: s.clock.Now()}
+	err := s.uow.WithinTransaction(ctx, func(tx Transaction) error { return tx.SaveNote(ctx, note) })
+	return note, err
+}
+func (s *Practice) ClearNote(ctx context.Context, learner domain.LearnerID, id string) error {
+	return s.uow.WithinTransaction(ctx, func(tx Transaction) error { return tx.ClearNote(ctx, learner, id) })
+}

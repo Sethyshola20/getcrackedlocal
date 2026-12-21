@@ -26,6 +26,8 @@ type Practice interface {
 	Bookmark(context.Context, learning.LearnerID, string, bool) error
 	Attempt(context.Context, learning.LearnerID, learning.AttemptID) (learning.Attempt, learningapp.Result, error)
 	CompleteLesson(context.Context, learning.LearnerID, string, bool) error
+	SaveNote(context.Context, learning.LearnerID, string, string) (learning.Note, error)
+	ClearNote(context.Context, learning.LearnerID, string) error
 }
 type Workspace interface {
 	Dashboard(context.Context, *identity.Account) (workspace.Snapshot, error)

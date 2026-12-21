@@ -23,6 +23,7 @@ type Snapshot struct {
 	Activity   []domain.Activity
 	Statistics domain.Statistics
 	Lessons    []domain.LessonProgress
+	Notes      []domain.Note
 }
 type Export struct {
 	User       identity.Account
@@ -41,7 +42,7 @@ func New(catalog catalog.Catalog, reader learning.Reader, clock learning.Clock) 
 	return &Service{catalog, reader, clock}
 }
 func (s *Service) Dashboard(ctx context.Context, user *identity.Account) (Snapshot, error) {
-	snapshot := Snapshot{User: user, Topics: s.catalog.Topics(), Questions: s.catalog.Questions(), Paths: s.catalog.Paths(), Courses: s.catalog.Courses(), Progress: []domain.Progress{}, Attempts: []domain.Attempt{}, Activity: []domain.Activity{}, Lessons: []domain.LessonProgress{}}
+	snapshot := Snapshot{User: user, Topics: s.catalog.Topics(), Questions: s.catalog.Questions(), Paths: s.catalog.Paths(), Courses: s.catalog.Courses(), Progress: []domain.Progress{}, Attempts: []domain.Attempt{}, Activity: []domain.Activity{}, Lessons: []domain.LessonProgress{}, Notes: []domain.Note{}}
 	if user == nil {
 		return snapshot, nil
 	}
@@ -54,6 +55,9 @@ func (s *Service) Dashboard(ctx context.Context, user *identity.Account) (Snapsh
 		return snapshot, err
 	}
 	if snapshot.Lessons, err = s.reader.Lessons(ctx, id); err != nil {
+		return snapshot, err
+	}
+	if snapshot.Notes, err = s.reader.Notes(ctx, id); err != nil {
 		return snapshot, err
 	}
 	now := s.clock.Now()

@@ -31,4 +31,9 @@ CREATE TABLE IF NOT EXISTS lesson_progress (
  completed INTEGER NOT NULL DEFAULT 0, updated_at TEXT NOT NULL,
  PRIMARY KEY(user_id,lesson_id)
 );
+CREATE TABLE IF NOT EXISTS notes (
+ user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, question_id TEXT NOT NULL,
+ body TEXT NOT NULL, updated_at TEXT NOT NULL,
+ PRIMARY KEY(user_id,question_id)
+);
 PRAGMA user_version=2;

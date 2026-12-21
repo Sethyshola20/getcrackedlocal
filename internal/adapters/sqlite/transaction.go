@@ -60,3 +60,11 @@ func (t *learningTransaction) SaveLesson(ctx context.Context, p domain.LessonPro
 	_, err := t.tx.ExecContext(ctx, `INSERT INTO lesson_progress(user_id,lesson_id,completed,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,lesson_id) DO UPDATE SET completed=excluded.completed,updated_at=excluded.updated_at`, p.LearnerID, p.LessonID, p.Completed, timestamp(p.UpdatedAt))
 	return err
 }
+func (t *learningTransaction) SaveNote(ctx context.Context, n domain.Note) error {
+	_, err := t.tx.ExecContext(ctx, `INSERT INTO notes(user_id,question_id,body,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id,question_id) DO UPDATE SET body=excluded.body,updated_at=excluded.updated_at`, n.LearnerID, n.QuestionID, n.Body, timestamp(n.UpdatedAt))
+	return err
+}
+func (t *learningTransaction) ClearNote(ctx context.Context, user domain.LearnerID, id string) error {
+	_, err := t.tx.ExecContext(ctx, "DELETE FROM notes WHERE user_id=? AND question_id=?", user, id)
+	return err
+}

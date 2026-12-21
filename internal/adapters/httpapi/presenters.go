@@ -192,6 +192,22 @@ func lessonsView(progress []learning.LessonProgress) map[string]any {
 	}
 	return result
 }
+
+type NoteDTO struct {
+	Body      string `json:"body"`
+	UpdatedAt string `json:"updatedAt"`
+}
+
+func noteView(note learning.Note) NoteDTO {
+	return NoteDTO{note.Body, formatTime(note.UpdatedAt)}
+}
+func notesView(notes []learning.Note) map[string]NoteDTO {
+	result := map[string]NoteDTO{}
+	for _, n := range notes {
+		result[n.QuestionID] = noteView(n)
+	}
+	return result
+}
 func formatTime(t time.Time) string {
 	if t.IsZero() {
 		return ""

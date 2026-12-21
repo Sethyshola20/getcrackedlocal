@@ -125,6 +125,27 @@ func (r *LearningRepository) Lessons(ctx context.Context, user domain.LearnerID)
 	}
 	return result, rows.Err()
 }
+func (r *LearningRepository) Notes(ctx context.Context, user domain.LearnerID) ([]domain.Note, error) {
+	rows, err := r.db.QueryContext(ctx, "SELECT question_id,body,updated_at FROM notes WHERE user_id=? ORDER BY question_id", user)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := []domain.Note{}
+	for rows.Next() {
+		n := domain.Note{LearnerID: user}
+		var updated string
+		if err := rows.Scan(&n.QuestionID, &n.Body, &updated); err != nil {
+			return nil, err
+		}
+		n.UpdatedAt, err = parseTime(updated)
+		if err != nil {
+			return nil, err
+		}
+		result = append(result, n)
+	}
+	return result, rows.Err()
+}
 func (r *LearningRepository) WithinTransaction(ctx context.Context, fn func(app.Transaction) error) error {
 	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {

@@ -5,7 +5,7 @@ import type {
   Topic,
 } from "../../entities/curriculum/model";
 import type { User } from "../../entities/identity/model";
-import type { Attempt, Progress } from "../../entities/learning/model";
+import type { Attempt, Note, Progress } from "../../entities/learning/model";
 
 export type Bootstrap = {
   courses: Course[];
@@ -15,6 +15,7 @@ export type Bootstrap = {
   questions: Question[];
   paths: LearningPath[];
   progress: Record<string, Progress>;
+  notes: Record<string, Note>;
   attempts: Attempt[];
   activity: { date: string; count: number }[];
   stats: {

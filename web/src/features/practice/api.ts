@@ -1,5 +1,5 @@
 import type { Question } from "../../entities/curriculum/model";
-import type { Attempt, Feedback } from "../../entities/learning/model";
+import type { Attempt, Feedback, Note } from "../../entities/learning/model";
 import { api } from "../../shared/api/client";
 export type RunResult = {
   output: string;
@@ -46,4 +46,11 @@ export const practiceApi = {
       method: "PUT",
       body: JSON.stringify({ bookmarked }),
     }),
+  saveNote: (id: string, body: string) =>
+    api<Note>(`/questions/${encodeURIComponent(id)}/note`, {
+      method: "PUT",
+      body: JSON.stringify({ body }),
+    }),
+  deleteNote: (id: string) =>
+    api(`/questions/${encodeURIComponent(id)}/note`, { method: "DELETE" }),
 };

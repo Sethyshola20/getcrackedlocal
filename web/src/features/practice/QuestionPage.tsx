@@ -20,6 +20,7 @@ import { formatIcon } from "../../entities/curriculum/presentation";
 import { cx } from "../../shared/lib/styles";
 import { CodeBlock } from "../../shared/ui/CodeBlock";
 import { Empty } from "../../shared/ui/Empty";
+import { NotesPanel } from "./NotesPanel";
 
 import { levels } from "../../entities/curriculum/labels";
 
@@ -294,6 +295,13 @@ export function QuestionPage() {
                 </div>
               )}
             </div>
+          )}
+          {data.user && (
+            <NotesPanel
+              key={id}
+              id={id}
+              note={data.notes[id]}
+            />
           )}
         </aside>
       </div>

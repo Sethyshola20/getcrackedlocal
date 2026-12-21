@@ -9,6 +9,10 @@ export type Progress = {
   interval: number;
   bookmarked: boolean;
 };
+export type Note = {
+  body: string;
+  updatedAt: string;
+};
 export type Attempt = {
   id: number;
   questionId: string;

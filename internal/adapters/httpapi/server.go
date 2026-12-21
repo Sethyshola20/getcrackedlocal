@@ -39,6 +39,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/questions/{id}/attempt", s.submit)
 	mux.HandleFunc("POST /api/questions/{id}/execute", s.execute)
 	mux.HandleFunc("PUT /api/questions/{id}/bookmark", s.bookmark)
+	mux.HandleFunc("PUT /api/questions/{id}/note", s.saveNote)
+	mux.HandleFunc("DELETE /api/questions/{id}/note", s.clearNote)
 	mux.HandleFunc("POST /api/attempts/{id}/assess", s.reflect)
 	mux.HandleFunc("GET /api/attempts/{id}", s.attempt)
 	mux.HandleFunc("GET /api/export", s.export)

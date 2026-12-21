@@ -2,8 +2,10 @@ package httpapi
 
 import (
 	"net/http"
+	"strings"
 	curriculum "understack/internal/curriculum/domain"
 	learning "understack/internal/learning/domain"
+	"unicode/utf8"
 )
 
 func (s *Server) question(w http.ResponseWriter, r *http.Request) {
@@ -113,6 +115,48 @@ func (s *Server) lessonProgress(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := s.practice.CompleteLesson(r.Context(), learning.LearnerID(user.ID), r.PathValue("id"), request.Completed); err != nil {
+		respondError(w, err)
+		return
+	}
+	write(w, 200, map[string]bool{"ok": true})
+}
+
+// A note is limited so a single private annotation cannot grow unbounded.
+const maxNoteRunes = 5000
+
+func (s *Server) saveNote(w http.ResponseWriter, r *http.Request) {
+	user, ok := s.viewer(w, r, true)
+	if !ok {
+		return
+	}
+	var request struct {
+		Body string `json:"body"`
+	}
+	if !decode(w, r, &request) {
+		return
+	}
+	body := strings.TrimSpace(request.Body)
+	if body == "" {
+		fail(w, 400, "Write something in the note before saving it.")
+		return
+	}
+	if utf8.RuneCountInString(body) > maxNoteRunes {
+		fail(w, 400, "Notes are limited to 5000 characters.")
+		return
+	}
+	note, err := s.practice.SaveNote(r.Context(), learning.LearnerID(user.ID), r.PathValue("id"), body)
+	if err != nil {
+		respondError(w, err)
+		return
+	}
+	write(w, 200, noteView(note))
+}
+func (s *Server) clearNote(w http.ResponseWriter, r *http.Request) {
+	user, ok := s.viewer(w, r, true)
+	if !ok {
+		return
+	}
+	if err := s.practice.ClearNote(r.Context(), learning.LearnerID(user.ID), r.PathValue("id")); err != nil {
 		respondError(w, err)
 		return
 	}
