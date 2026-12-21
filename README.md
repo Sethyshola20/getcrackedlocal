@@ -2,7 +2,7 @@
 
 A local-first learning platform for engineers who want to understand what happens beneath the abstraction. A Go + SQLite backend serves a React + TypeScript frontend with an embedded question bank, structured curricula, spaced-repetition review, practice questions with rubric feedback, timed exams, notes, and progress tracking — everything on your machine. No API keys, no external database, no AI service. Inspired by the depth and topic-driven practice of [getcracked.io](https://getcracked.io/questions), with an original question bank and an independent interface. Notable changes are documented in [docs/CHANGELOG.md](docs/CHANGELOG.md) — all [Unreleased] so far, one entry per platform wave, newest first.
 
-<!-- CI badge placeholder (repo not pushed yet): [![CI](https://github.com/<owner>/<repo>/actions/workflows/ci.yml/badge.svg)] -->
+[![CI](https://github.com/Sethyshola20/getcrackedlocal/actions/workflows/ci.yml/badge.svg)](https://github.com/Sethyshola20/getcrackedlocal/actions/workflows/ci.yml)
 
 ## What this is
 
