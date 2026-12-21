@@ -146,8 +146,10 @@ test("whitespace-only query shows no YOUR NOTES group", async () => {
     assert.equal(container.querySelectorAll(".lucide-sticky-note").length, 0);
     // A whitespace query is truthy in the component's own logic, so the
     // header shows the (zero) match count, not the browse label — assert
-    // exactly that, and that no notes group appears above or below it.
-    assert.equal(labels[0], "0 MATCHES");
+    // exactly that (the count is scoped to questions now that the modal
+    // also surfaces lessons and notes), and that no notes group appears
+    // above or below it.
+    assert.equal(labels[0], "0 QUESTION MATCHES");
   } finally {
     await unmount();
   }

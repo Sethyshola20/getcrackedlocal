@@ -11,7 +11,8 @@ import { useNavigate } from "react-router-dom";
 import { Difficulty } from "../../entities/curriculum/Difficulty";
 import { formats } from "../../entities/curriculum/labels";
 import { Modal } from "../../shared/ui/Modal";
-import { filterNotes, mergeResults } from "./model";
+import { filterNotes, mergeResults, searchLessons } from "./model";
+import { lessonUrl } from "../courses/links.ts";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 
 export function SearchModal({ close }: { close: () => void }) {
@@ -27,22 +28,25 @@ export function SearchModal({ close }: { close: () => void }) {
           .includes(text.toLowerCase()),
     )
     .slice(0, 7);
-  // Supporting material: matched notes rank after the questions above, capped
-  // by mergeResults. Notes whose question no longer exists in the catalog are
-  // skipped silently — they have no title to show.
-  const notes = mergeResults(
+  // Tier merge (order decided in mergeResults): question rows first — the
+  // practice layer, lessons between them and the notes — the reading layer,
+  // notes last. Lessons come from the catalog itself, so every hit is valid;
+  // notes whose question no longer exists in the catalog are skipped
+  // silently — they have no title to show.
+  const { notes, lessons } = mergeResults(
     results,
     filterNotes(data.notes, text).filter((note) =>
       data.questions.some((q) => q.id === note.questionId),
     ),
-  ).notes;
+    searchLessons(data.courses, text),
+  );
   return (
     <Modal close={close} className="search-modal" label="Search the library">
       <div className="global-search">
         <Search size={20} />
         <input
           autoFocus
-          aria-label="Search all questions"
+          aria-label="Search questions, notes and lessons"
           placeholder="A concept, a topic, a good question..."
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -50,7 +54,9 @@ export function SearchModal({ close }: { close: () => void }) {
         <kbd>ESC</kbd>
       </div>
       <div className="search-section-label">
-        {text ? `${results.length} MATCHES` : "A FEW PLACES TO START"}
+        {/* The count still counts question rows only — lessons and notes are
+            capped supporting tiers — so the label names its scope. */}
+        {text ? `${results.length} QUESTION MATCHES` : "A FEW PLACES TO START"}
       </div>
       <div className="global-results">
         {results.map((q) => (
@@ -77,8 +83,48 @@ export function SearchModal({ close }: { close: () => void }) {
         ))}
         {!results.length && (
           <p className="search-empty">
-            No questions match yet. Try “memory”, “Go”, or “cache”.
+            No question matches yet — lessons may still. Try “memory”, “Go”, or “cache”.
           </p>
+        )}
+        {lessons.length > 0 && (
+          <>
+            <div
+              className="search-section-label"
+              style={{ padding: "14px 12px 4px" }}
+            >
+              LESSONS
+            </div>
+            {lessons.map(({ courseId, lessonId, title, module, snippet }) => (
+              <button
+                // "lesson-" is defensive, same convention as the note rows:
+                // separate arrays cannot collide on keys today.
+                key={"lesson-" + lessonId}
+                onClick={() => {
+                  close();
+                  navigate(lessonUrl(courseId, lessonId));
+                }}
+              >
+                <span className="global-result-icon">
+                  <BookOpen size={17} />
+                </span>
+                <span>
+                  <strong>{title}</strong>
+                  <small
+                    style={{
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {module}
+                    {module ? " · " : ""}
+                    {snippet}
+                  </small>
+                </span>
+                <ArrowUpRight size={15} />
+              </button>
+            ))}
+          </>
         )}
         {notes.length > 0 && (
           <>
@@ -132,7 +178,9 @@ export function SearchModal({ close }: { close: () => void }) {
             navigate("/questions?q=" + encodeURIComponent(text));
           }}
         >
-          Search the full library <ArrowRight size={13} />
+          {/* Honest handoff: the library page searches questions and notes
+              only — lessons are a modal-only tier, so the label names that. */}
+          Search questions &amp; notes <ArrowRight size={13} />
         </button>
       </div>
     </Modal>
