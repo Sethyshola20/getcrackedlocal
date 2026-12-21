@@ -1,5 +1,6 @@
 import type { Question, Topic } from "../../entities/curriculum/model";
 import { MASTERY_SCORE, type Progress } from "../../entities/learning/model.ts";
+import { resolveReviewPace } from "../settings/pace.ts";
 export type QuestionFilters = {
   topic?: string;
   difficulty?: string;
@@ -43,6 +44,27 @@ export function computeReviewStats(
     if (dayOffset <= 7) forecast[dayOffset - 1].count += 1;
   }
   return { dueNow, overdue, dueToday: dueNow - overdue, forecast };
+}
+
+/**
+ * One honest line about what the review pace does to FUTURE scheduling: the
+ * pace scales only the intervals recorded from the next answers, it never
+ * reschedules the dueAt rows already persisted, so the note says so whenever
+ * the queue shown here carries existing due dates. Empty at the standard pace
+ * (and for a missing or invalid pace, via the shared resolver) — no noise at
+ * the default. The typed input is `unknown` because the note must stay silent
+ * on exactly the malformed values the resolver folds back to standard.
+ */
+export function paceForecastNote(stats: ReviewStats, pace: unknown): string {
+  const resolved = resolveReviewPace(pace);
+  if (resolved === 100) return "";
+  const base =
+    resolved === 50
+      ? "Gentle pace: questions return ~50% sooner after your next answers."
+      : "Aggressive pace: new intervals stretch ~50% longer.";
+  const existing =
+    stats.dueNow + stats.forecast.reduce((total, day) => total + day.count, 0);
+  return existing ? `${base} Existing due dates are unchanged.` : base;
 }
 
 export function selectQuestions(

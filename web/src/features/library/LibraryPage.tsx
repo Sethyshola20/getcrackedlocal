@@ -99,7 +99,9 @@ export function Library({ mode }: { mode?: "saved" | "review" }) {
           Practice {selected ? "this topic" : "a session"}
         </Button>
       </div>
-      {mode === "review" && <ReviewQueue stats={stats} />}
+      {mode === "review" && (
+        <ReviewQueue stats={stats} pace={data.user?.reviewPace} />
+      )}
       {!mode && (
         <div className="library-tabs">
           <button
