@@ -3,10 +3,13 @@
 //
 // Builds the Go server, boots it on an ephemeral port against a throwaway
 // SQLite database, seeds a scratch account with graded AND pending attempts,
-// then drives real Chromium through every primary route in dark AND light
+// then drives real Chromium through the primary routes in dark AND light
 // themes, asserting the RENDERED page is correct: zero console errors, zero
 // page errors, and the honest-render invariants happy-dom cannot see (the
-// [hidden] law, honest score chips, token-driven theming).
+// [hidden] law, honest score chips, token-driven theming). A wide matrix
+// (1280×900) tours every route; a narrow pass (390×844) re-tours a reduced
+// matrix and adds the horizontal-overflow invariant, because real mobile
+// breakage is a layout question only a real viewport can answer.
 //
 // Opt-in by design: the repo ships no browser. Not part of `npm test`, not
 // part of CI. Structural assertions only — never pixel diffs.
@@ -26,7 +29,8 @@ const repoRoot = path.resolve(webDir, "..");
 const USAGE = `Usage: node web/scripts/ui-smoke.mjs [--shots <dir>]
 
 Boots a throwaway server and asserts real rendered output in Chromium, dark
-and light. One-time setup (docs/adr/003-browser-smoke-opt-in.md):
+and light, at desktop (1280×900) and phone (390×844) width. One-time setup
+(docs/adr/003-browser-smoke-opt-in.md):
   npm --prefix web install playwright-core
   cd web && PLAYWRIGHT_BROWSERS_PATH="$PWD/.browsers" npx playwright-core install chromium`;
 
@@ -51,6 +55,16 @@ const ROUTES = [
   { name: "settings", path: "/settings", ready: ".settings-panel" },
 ];
 const THEMES = ["dark", "light"];
+
+// The narrow pass re-tours a REDUCED matrix at phone width, both themes:
+// the surfaces a phone actually opens. /review rides along because the
+// review queue's forecast strip is the most overflow-prone surface in the
+// app. /progress and /settings stay wide-only: the heatmap and settings form
+// are covered by the wide matrix, and the narrow pass guards the overflow
+// contract on the routes that actually reflow (responsive.css hides/reflows
+// different parts per route — see the per-page assertions).
+const NARROW_ROUTES = ["overview", "library", "review", "history"];
+const NARROW_VIEWPORT = { width: 390, height: 844 };
 
 // ---------------------------------------------------------------------------
 // Failure reporting: theme + page + assertion, always. Exit 1, no raw throw.
@@ -478,6 +492,46 @@ async function checkCleanConsole() {
   );
 }
 
+/** The narrow-pass invariant: nothing may push the page wider than the
+ * viewport. scrollWidth > innerWidth is the classic signature of real mobile
+ * breakage — a stray fixed width, an unshrinkable flex item, an absolutely
+ * positioned element escaping its card. When it fails, the widest offenders
+ * are reported so the fix lands in the CSS, not in this assertion. */
+async function checkNoHorizontalOverflow(browserPage) {
+  const measured = await browserPage.evaluate(() => {
+    const se = document.scrollingElement;
+    const offenders = [];
+    if (se.scrollWidth > window.innerWidth + 1) {
+      for (const el of document.querySelectorAll("body *")) {
+        const r = el.getBoundingClientRect();
+        if (r.right > window.innerWidth + 1 && r.width > 0) {
+          const cls =
+            typeof el.className === "string" && el.className.trim()
+              ? `.${el.className.trim().split(/\s+/).join(".")}`
+              : "";
+          offenders.push(
+            `${el.tagName.toLowerCase()}${cls} right=${Math.round(r.right)}px w=${Math.round(r.width)}px`,
+          );
+          if (offenders.length >= 5) break;
+        }
+      }
+    }
+    return {
+      scrollWidth: se.scrollWidth,
+      innerWidth: window.innerWidth,
+      offenders,
+    };
+  });
+  check(
+    measured.scrollWidth <= measured.innerWidth + 1,
+    "no horizontal overflow (scrollWidth <= innerWidth + 1)",
+    `scrollWidth=${measured.scrollWidth} innerWidth=${measured.innerWidth}` +
+      (measured.offenders.length
+        ? `\nwidest offenders:\n  ${measured.offenders.join("\n  ")}`
+        : ""),
+  );
+}
+
 // --- per-page invariants -----------------------------------------------------
 
 async function assertOverview(browserPage) {
@@ -607,6 +661,19 @@ async function assertLibrary(browserPage, bandColors, theme) {
   bandColors[theme] = await browserPage
     .locator(".library-info")
     .evaluate((el) => getComputedStyle(el).backgroundColor);
+}
+
+/** The off-token guard: the info band must take its background from a theme
+ * token, not a literal — identical computed colors across themes mean a
+ * hardcoded band. Needs both themes' samples, collected by assertLibrary. */
+function checkBandIsTokenDriven(bandColors, matrix) {
+  check(
+    bandColors.dark !== undefined &&
+      bandColors.light !== undefined &&
+      bandColors.dark !== bandColors.light,
+    "library info band is token-driven (background differs between themes)",
+    `dark=${bandColors.dark ?? "?"} light=${bandColors.light ?? "?"} — identical colors mean a hardcoded, off-token band (${matrix})`,
+  );
 }
 
 async function assertReview(browserPage) {
@@ -757,19 +824,55 @@ async function main() {
       }
     }
 
-    // The off-token verdict needs both themes.
-    check(
-      bandColors.dark !== undefined &&
-        bandColors.light !== undefined &&
-        bandColors.dark !== bandColors.light,
-      "library info band is token-driven (background differs between themes)",
-      `dark=${bandColors.dark ?? "?"} light=${bandColors.light ?? "?"} — identical colors mean a hardcoded, off-token band`,
-    );
+    // The off-token verdict needs both themes; collected per matrix so the
+    // wide and narrow layouts are each proven token-driven on their own.
+    checkBandIsTokenDriven(bandColors, "wide");
+
+    // ---- the narrow pass: same server, same page objects, phone viewport ----
+    await browserPage.setViewportSize(NARROW_VIEWPORT);
+    const narrowBandColors = {};
+    for (const theme of THEMES) {
+      // Same theme path as the wide tour: store the preference at the origin,
+      // let every navigation boot fresh and apply it via initTheme.
+      await browserPage.goto(`${base}/`, { waitUntil: "networkidle" });
+      await browserPage.evaluate(
+        (t) => localStorage.setItem("understack_theme", t),
+        theme,
+      );
+      for (const route of ROUTES.filter((r) =>
+        NARROW_ROUTES.includes(r.name),
+      )) {
+        await inContext(theme, route.path, () => openPage(browserPage, route));
+        await checkThemeApplied(browserPage, theme);
+        await checkNoNegativeScoreChip(browserPage);
+        if (route.name === "overview") await assertOverview(browserPage);
+        if (route.name === "library")
+          await assertLibrary(browserPage, narrowBandColors, theme);
+        if (route.name === "review") await assertReview(browserPage);
+        if (route.name === "history") await assertHistory(browserPage, seeded);
+        await checkNoHorizontalOverflow(browserPage);
+        await checkCleanConsole();
+        if (args.shots) {
+          await browserPage.screenshot({
+            path: path.join(args.shots, `${route.name}-narrow-${theme}.png`),
+            fullPage: true,
+          });
+        }
+        log.push(`narrow ${theme.padEnd(5)} ${route.path}`);
+      }
+    }
+    checkBandIsTokenDriven(narrowBandColors, "narrow");
 
     await browserProcess.close();
     cleanup();
     console.log(
-      `\nUI smoke PASSED — ${THEMES.length * ROUTES.length} page/theme renders`,
+      `\nUI smoke PASSED — ${
+        THEMES.length * ROUTES.length + THEMES.length * NARROW_ROUTES.length
+      } page/theme renders (${
+        THEMES.length * ROUTES.length
+      } wide @ 1280×900 + ${
+        THEMES.length * NARROW_ROUTES.length
+      } narrow @ 390×844)`,
     );
     for (const line of log) console.log(`  ${line}`);
     if (args.shots) console.log(`screenshots: ${args.shots}`);

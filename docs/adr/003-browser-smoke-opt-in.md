@@ -82,3 +82,15 @@ renders honestly. Neither subsumes the other.
 - The script depends on Go and Node being installed (as the repo already
   requires) and on a writable `GOCACHE`/`GOMODCACHE` per the normal build
   environment; caches are inherited, not overridden.
+
+The same run also carries a narrow pass: after the wide tour, the viewport
+drops to 390×844 and a reduced matrix — overview, library, review, history,
+both themes (8 renders, 20 total) — re-uses the same page objects with
+subset-appropriate assertions, since `responsive.css` legitimately hides and
+reflows parts of each route at phone width. The narrow pass adds one
+invariant the wide viewport can never see:
+`document.scrollingElement.scrollWidth <= window.innerWidth + 1` on every
+narrow page — the signature check for real mobile breakage (a stray fixed
+width, an unshrinkable flex item, an element escaping its card). If it fails,
+the fix belongs in the CSS, not in a weakened assertion; the failure output
+names the widest offenders to make that fix direct.

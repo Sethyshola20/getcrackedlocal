@@ -89,11 +89,15 @@ UNDERSTACK_RUNTIME_TESTS=1 go test -v ./internal/adapters/coderunner
 
 `npm run ui:smoke` builds the server, boots it on an ephemeral port against a
 throwaway database, seeds a scratch account with graded and pending attempts,
-then drives real Chromium through every primary route in dark and light themes,
-asserting the rendered page: zero console errors, zero page errors, and the
-honest-render invariants — unpadded stat counts, `pending` chips and never
-`-N%`, the settings file input computed to `display:none` (the `[hidden]` law),
-aria-labelled library rows, token-driven theming. Assertions are structural;
+then drives real Chromium through every primary route in dark and light themes
+at desktop width (1280×900, 12 renders), followed by a narrow pass at phone
+width (390×844) over a reduced matrix — overview, library, review, history,
+both themes (8 renders, 20 total) — asserting the rendered page: zero console
+errors, zero page errors, and the honest-render invariants — unpadded stat
+counts, `pending` chips and never `-N%`, the settings file input computed to
+`display:none` (the `[hidden]` law), aria-labelled library rows, token-driven
+theming, and on every narrow page zero horizontal overflow
+(`scrollWidth <= innerWidth + 1`). Assertions are structural;
 there are no screenshot diffs (see
 [docs/adr/003-browser-smoke-opt-in.md](docs/adr/003-browser-smoke-opt-in.md)).
 
