@@ -27,4 +27,6 @@ The original database table/column names and session hashes are preserved. Lesso
 
 Run `go test ./internal/... ./cmd/...`. The architecture test rejects HTTP, SQL, concrete adapter, and hashing dependencies in the domain/application layers. HTTP characterization tests exercise the existing wire behavior against real adapters; domain tests exercise policy without a database.
 
+docs/openapi.json describes the API; internal/adapters/httpapi/openapi_test.go fails if routes and spec drift apart.
+
 Content status: 360 original questions (30 per topic) and 12 courses with 16 lessons each (192 total). Each course has prerequisites, outcomes, four ordered modules, concept lessons, applied workshops, and one final capstone. Courses are embedded from `internal/adapters/catalog/courses/<topic>.json`. Validation checks unique identifiers, stage order, module membership, final-project placement, and complete same-topic practice coverage. Course summaries omit reading bodies from bootstrap; the course endpoint returns full content. Stable original lesson IDs preserve existing completion records. See [the curriculum guide](curriculum.md).

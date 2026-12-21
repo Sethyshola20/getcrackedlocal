@@ -1,0 +1,2120 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Understack HTTP API",
+    "version": "1.0.0",
+    "description": "HTTP API of the Understack learning app. Every response body is JSON unless marked as a download; errors are always {\"error\": string}. Requests to any /api/ path not listed here return 404, and the SPA itself is served from / by the same handler. Non-GET requests from a foreign Origin are rejected with 403 (same-origin middleware); /api/auth/register and /api/auth/login are rate-limited per client IP and answer 429 with a Retry-After header after 25 attempts per 15 minutes. Sessions are carried by the HttpOnly cookie understack_session, set on register/login (30 days) and cleared on logout. Any use-case failure maps to the shared error shape with these statuses: Invalid=400, Unauthorized=401, NotFound=404, Conflict=409, anything else=500."
+  },
+  "security": [],
+  "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Curriculum"
+    },
+    {
+      "name": "Export"
+    },
+    {
+      "name": "History"
+    },
+    {
+      "name": "Practice"
+    },
+    {
+      "name": "System"
+    },
+    {
+      "name": "Workspace"
+    }
+  ],
+  "paths": {
+    "/api/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Liveness probe.",
+        "tags": [
+          "System"
+        ],
+        "responses": {
+          "200": {
+            "description": "Service is up.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/bootstrap": {
+      "get": {
+        "operationId": "getBootstrap",
+        "summary": "Whole workspace snapshot: catalog, learner state, stats.",
+        "tags": [
+          "Workspace"
+        ],
+        "description": "Works signed out: the user key is then null and progress, attempts, notes and lessonProgress are empty.",
+        "responses": {
+          "200": {
+            "description": "Snapshot for the current session.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bootstrap"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/register": {
+      "post": {
+        "operationId": "register",
+        "summary": "Create an account and open a session.",
+        "tags": [
+          "Auth"
+        ],
+        "description": "Rate limited per IP. On success the understack_session cookie is set.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Account created; session cookie set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/auth/login": {
+      "post": {
+        "operationId": "login",
+        "summary": "Sign in and open a session.",
+        "tags": [
+          "Auth"
+        ],
+        "description": "Rate limited per IP. On success the understack_session cookie is set.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Signed in; session cookie set.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "summary": "End the current session.",
+        "tags": [
+          "Auth"
+        ],
+        "description": "Idempotent: returns 200 even when signed out, and always expires the cookie.",
+        "responses": {
+          "200": {
+            "description": "Session ended (or none existed).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings": {
+      "patch": {
+        "operationId": "updateSettings",
+        "summary": "Replace all learner preferences.",
+        "tags": [
+          "Workspace"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Preferences saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/questions/{id}": {
+      "get": {
+        "operationId": "getQuestion",
+        "summary": "One question with its full body (prompt, code, hints, references).",
+        "tags": [
+          "Practice"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/QuestionID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The question.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Question"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/questions/{id}/attempt": {
+      "post": {
+        "operationId": "submitAttempt",
+        "summary": "Submit an answer and get immediate grading feedback.",
+        "tags": [
+          "Practice"
+        ],
+        "description": "Works signed out (guest submission, nothing is persisted); signed in, the attempt and progress are saved in one transaction.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/QuestionID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Grading feedback; the solution is only revealed here.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Feedback"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/questions/{id}/execute": {
+      "post": {
+        "operationId": "executeCode",
+        "summary": "Run or test submitted code for an executable question.",
+        "tags": [
+          "Practice"
+        ],
+        "description": "Only for code questions in go, rust or cpp. Mode test requires non-empty tests. 503 when the runner is not configured or fails.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/QuestionID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExecuteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Execution result.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExecuteResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/api/questions/{id}/bookmark": {
+      "put": {
+        "operationId": "setBookmark",
+        "summary": "Bookmark or unbookmark a question.",
+        "tags": [
+          "Workspace"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/QuestionID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookmarkInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Bookmark state saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/questions/{id}/note": {
+      "put": {
+        "operationId": "saveNote",
+        "summary": "Save the private note attached to a question.",
+        "tags": [
+          "Workspace"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "description": "Trimmed body must be 1..5000 characters.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/QuestionID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved note with its update time.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Note"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "clearNote",
+        "summary": "Delete the private note attached to a question.",
+        "tags": [
+          "Workspace"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/QuestionID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Note cleared.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/attempts": {
+      "get": {
+        "operationId": "listAttempts",
+        "summary": "The signed-in learner's attempts, newest first, keyset-paginated.",
+        "tags": [
+          "History"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "description": "Keyset pagination on the attempt id: without before the newest page is returned, otherwise strictly older attempts than the cursor. nextCursor is only present when hasMore is true.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/BeforeCursor"
+          },
+          {
+            "$ref": "#/components/parameters/Limit"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "One page of attempts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/attempts/{id}": {
+      "get": {
+        "operationId": "getAttempt",
+        "summary": "One of the learner's attempts with its grading feedback.",
+        "tags": [
+          "History"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AttemptID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The attempt and its feedback.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptDetail"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/attempts/{id}/assess": {
+      "post": {
+        "operationId": "assessAttempt",
+        "summary": "Self-assess a reflective attempt against its rubric (one time only).",
+        "tags": [
+          "History"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "description": "The criteria count must match the question rubric; a second assessment returns 409.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AttemptID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated score.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Score"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          }
+        }
+      }
+    },
+    "/api/export": {
+      "get": {
+        "operationId": "exportProgress",
+        "summary": "Download all learner data as a JSON document.",
+        "tags": [
+          "Export"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "description": "Content-Type application/json with Content-Disposition attachment; the body is a single JSON object with the keys exportedAt, user, progress, attempts, lessonProgress, notes.",
+        "responses": {
+          "200": {
+            "description": "JSON download of every attempt, progress, note and lesson record; served as a binary string with the understack-progress.json filename.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Export"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "attachment; filename=\"understack-progress.json\"",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/export/anki.csv": {
+      "get": {
+        "operationId": "exportAnkiDeck",
+        "summary": "Download the question catalog as an Anki-importable CSV deck.",
+        "tags": [
+          "Curriculum"
+        ],
+        "description": "Content-Type text/csv; charset=utf-8 with Content-Disposition attachment; one row per catalog question, columns Front,Back,Tags; no learner state.",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "RFC 4180 CSV download.",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "headers": {
+              "Content-Disposition": {
+                "description": "attachment; filename=\"understack-anki.csv\"",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/courses/{id}": {
+      "get": {
+        "operationId": "getCourse",
+        "summary": "One course with full lesson bodies.",
+        "tags": [
+          "Curriculum"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/CourseID"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The course, modules and lessons including reading bodies.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/lessons/{id}/progress": {
+      "put": {
+        "operationId": "setLessonProgress",
+        "summary": "Mark a lesson completed or not.",
+        "tags": [
+          "History"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/LessonID"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LessonProgressInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lesson progress saved.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ack"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/api/import": {
+      "post": {
+        "operationId": "importData",
+        "summary": "Restore an exported workspace (additive merge)",
+        "description": "Merges a previously exported JSON payload into the session account. Additive: attempts deduplicate on their natural key, existing progress keeps its schedule with bestScore and bookmark unioned, notes are overwritten only by strictly newer updatedAt values, existing lesson progress wins. Unknown question or lesson ids are skipped. Nothing is deleted.",
+        "tags": [
+          "workspace"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Export"
+              }
+            }
+          },
+          "description": "The canonical payload is the /api/export response; in practice every top-level section is optional and missing sections merge nothing."
+        },
+        "responses": {
+          "200": {
+            "description": "Merge receipt with per-entity counts",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "imported"
+                  ],
+                  "properties": {
+                    "imported": {
+                      "type": "object",
+                      "required": [
+                        "attempts",
+                        "progressInserted",
+                        "progressMerged",
+                        "notes",
+                        "lessonProgress",
+                        "skippedAttempts",
+                        "skippedUnknown"
+                      ],
+                      "properties": {
+                        "attempts": {
+                          "type": "integer"
+                        },
+                        "progressInserted": {
+                          "type": "integer"
+                        },
+                        "progressMerged": {
+                          "type": "integer"
+                        },
+                        "notes": {
+                          "type": "integer"
+                        },
+                        "lessonProgress": {
+                          "type": "integer"
+                        },
+                        "skippedAttempts": {
+                          "type": "integer"
+                        },
+                        "skippedUnknown": {
+                          "type": "integer"
+                        },
+                        "exportedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "Echo of the payload's own exportedAt; not persisted."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "description": "Payload exceeds the 16 MB import limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "understack_session",
+        "description": "HttpOnly session cookie issued by register and login; see GET /api/bootstrap for the signed-out shape."
+      }
+    },
+    "parameters": {
+      "QuestionID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Question identifier, e.g. rust-borrow.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "AttemptID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Numeric attempt id; non-numeric or <1 gives 404.",
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        }
+      },
+      "CourseID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Course identifier.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "LessonID": {
+        "name": "id",
+        "in": "path",
+        "required": true,
+        "description": "Lesson identifier.",
+        "schema": {
+          "type": "string"
+        }
+      },
+      "BeforeCursor": {
+        "name": "before",
+        "in": "query",
+        "required": false,
+        "description": "Keyset cursor: return attempts strictly older than this attempt id. Absent or zero means the newest page.",
+        "schema": {
+          "type": "integer",
+          "format": "int64",
+          "minimum": 1
+        }
+      },
+      "Limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "Page size, 1-200, default 50.",
+        "schema": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200,
+          "default": 50
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Malformed body, unknown fields, or a rule violation (400).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "No valid understack_session cookie (401).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "Unknown identifier (404).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Conflict": {
+        "description": "Conflict with existing state (409).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Rate limit hit; Retry-After header carries the wait in seconds (429).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ServiceUnavailable": {
+        "description": "A backing capability is unavailable (503).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "description": "Every non-2xx body.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Human-readable reason."
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Always \"ok\"."
+          }
+        }
+      },
+      "Ack": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "description": "Always true."
+          }
+        }
+      },
+      "Score": {
+        "type": "object",
+        "required": [
+          "score"
+        ],
+        "properties": {
+          "score": {
+            "type": "integer",
+            "description": "Updated score after reflection."
+          }
+        }
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "email",
+          "goal",
+          "timezone",
+          "reviewPace"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "goal": {
+            "type": "integer",
+            "description": "Daily question goal, 1-30."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone name."
+          },
+          "reviewPace": {
+            "type": "integer",
+            "description": "Review pace percent: 50, 100 or 150."
+          }
+        }
+      },
+      "Topic": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "short",
+          "description",
+          "color",
+          "category"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "short": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          }
+        }
+      },
+      "Reference": {
+        "type": "object",
+        "required": [
+          "title",
+          "url"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      },
+      "QuestionSummary": {
+        "type": "object",
+        "description": "Question as it appears in bootstrap and courses: no prompt, code or solution.",
+        "required": [
+          "id",
+          "topic",
+          "title",
+          "difficulty",
+          "format",
+          "minutes",
+          "tags"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string",
+            "description": "Foundation, Intermediate, Advanced or Expert."
+          },
+          "format": {
+            "type": "string",
+            "description": "choice, multi_select, numeric, explanation, code, debug or design."
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Question": {
+        "type": "object",
+        "description": "Full question view; solution and rubric stay hidden until a submission.",
+        "required": [
+          "id",
+          "topic",
+          "title",
+          "difficulty",
+          "format",
+          "minutes",
+          "tags"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "difficulty": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "description": "Starter code for code questions; omitted otherwise."
+          },
+          "language": {
+            "type": "string",
+            "description": "go, rust or cpp for code questions; omitted otherwise."
+          },
+          "tests": {
+            "type": "string",
+            "description": "Reference test suite for code questions; omitted otherwise."
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Answer options for choice questions; omitted otherwise."
+          },
+          "hints": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Present in the full view; omitted in summaries."
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            }
+          }
+        }
+      },
+      "Feedback": {
+        "type": "object",
+        "description": "Grading result of a submission, with the solution and rubric revealed.",
+        "required": [
+          "attemptId",
+          "score",
+          "autoGraded",
+          "solution",
+          "rubric",
+          "correct",
+          "expected",
+          "followUp",
+          "references"
+        ],
+        "properties": {
+          "attemptId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "0 for guest submissions."
+          },
+          "score": {
+            "type": "integer",
+            "description": "-1 means reflection is pending."
+          },
+          "autoGraded": {
+            "type": "boolean",
+            "description": "True for choice, multi_select and numeric formats."
+          },
+          "solution": {
+            "type": "string"
+          },
+          "rubric": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "correct": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "description": "Correct option indexes; null for non-choice formats."
+          },
+          "expected": {
+            "type": "string",
+            "description": "Expected numeric answer; empty otherwise."
+          },
+          "followUp": {
+            "type": "string"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Reference"
+            }
+          }
+        }
+      },
+      "Progress": {
+        "type": "object",
+        "description": "Per-question spaced-repetition state.",
+        "required": [
+          "questionId",
+          "attempts",
+          "bestScore",
+          "lastScore",
+          "dueAt",
+          "interval",
+          "bookmarked"
+        ],
+        "properties": {
+          "questionId": {
+            "type": "string"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "bestScore": {
+            "type": "integer"
+          },
+          "lastScore": {
+            "type": "integer"
+          },
+          "dueAt": {
+            "type": "string",
+            "description": "RFC 3339 UTC, empty when nothing is scheduled."
+          },
+          "interval": {
+            "type": "integer",
+            "description": "Review interval in days."
+          },
+          "bookmarked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Attempt": {
+        "type": "object",
+        "required": [
+          "id",
+          "questionId",
+          "title",
+          "topic",
+          "answer",
+          "choices",
+          "score",
+          "createdAt",
+          "elapsedSeconds",
+          "criteria"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "questionId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "answer": {
+            "type": "string"
+          },
+          "choices": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "integer"
+            },
+            "description": "Selected option indexes; null for written answers."
+          },
+          "score": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "RFC 3339 UTC."
+          },
+          "elapsedSeconds": {
+            "type": "integer"
+          },
+          "criteria": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "boolean"
+            },
+            "description": "Self-assessment rubric checks; null until assessed."
+          }
+        }
+      },
+      "AttemptPage": {
+        "type": "object",
+        "description": "One page of attempt history.",
+        "required": [
+          "attempts",
+          "hasMore"
+        ],
+        "properties": {
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "nextCursor": {
+            "type": "string",
+            "description": "Attempt id to pass as before for the next, older page; absent when hasMore is false."
+          }
+        }
+      },
+      "AttemptDetail": {
+        "type": "object",
+        "required": [
+          "attempt",
+          "feedback"
+        ],
+        "properties": {
+          "attempt": {
+            "$ref": "#/components/schemas/Attempt"
+          },
+          "feedback": {
+            "$ref": "#/components/schemas/Feedback"
+          }
+        }
+      },
+      "Note": {
+        "type": "object",
+        "required": [
+          "body",
+          "updatedAt"
+        ],
+        "properties": {
+          "body": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC 3339 UTC."
+          }
+        }
+      },
+      "ActivityDay": {
+        "type": "object",
+        "required": [
+          "date",
+          "count"
+        ],
+        "properties": {
+          "date": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      },
+      "Stats": {
+        "type": "object",
+        "required": [
+          "mastered",
+          "attempts",
+          "streak",
+          "xp",
+          "today",
+          "due"
+        ],
+        "properties": {
+          "mastered": {
+            "type": "integer"
+          },
+          "attempts": {
+            "type": "integer"
+          },
+          "streak": {
+            "type": "integer"
+          },
+          "xp": {
+            "type": "integer"
+          },
+          "today": {
+            "type": "integer"
+          },
+          "due": {
+            "type": "integer"
+          }
+        }
+      },
+      "Path": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "description",
+          "color",
+          "icon",
+          "topics",
+          "questionIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "questionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Module": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "level"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          }
+        }
+      },
+      "LessonSummary": {
+        "type": "object",
+        "description": "Lesson without its reading body, as embedded in bootstrap and course summaries.",
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "moduleId",
+          "kind",
+          "objectives",
+          "minutes",
+          "questionIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "moduleId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "objectives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "questionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Lesson": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "moduleId",
+          "kind",
+          "objectives",
+          "body",
+          "minutes",
+          "questionIds"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "moduleId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "objectives": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "body": {
+            "type": "string"
+          },
+          "minutes": {
+            "type": "integer"
+          },
+          "questionIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CourseSummary": {
+        "type": "object",
+        "description": "Course without lesson reading bodies, as embedded in bootstrap.",
+        "required": [
+          "id",
+          "topic",
+          "title",
+          "description",
+          "prerequisites",
+          "outcomes",
+          "modules",
+          "lessons"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Module"
+            }
+          },
+          "lessons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LessonSummary"
+            }
+          }
+        }
+      },
+      "CourseDetail": {
+        "type": "object",
+        "description": "Course as returned by GET /api/courses/{id}, with lesson bodies.",
+        "required": [
+          "id",
+          "topic",
+          "title",
+          "description",
+          "prerequisites",
+          "outcomes",
+          "modules",
+          "lessons"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "prerequisites": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Module"
+            }
+          },
+          "lessons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Lesson"
+            }
+          }
+        }
+      },
+      "Bootstrap": {
+        "type": "object",
+        "description": "GET /api/bootstrap. Keys and shape mirror workspace.go's write call exactly.",
+        "required": [
+          "user",
+          "topics",
+          "questions",
+          "paths",
+          "courses",
+          "lessonProgress",
+          "notes",
+          "progress",
+          "attempts",
+          "attemptsHasMore",
+          "activity",
+          "stats"
+        ],
+        "properties": {
+          "user": {
+            "description": "The signed-in learner, or null when signed out.",
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Topic"
+            }
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuestionSummary"
+            },
+            "description": "Catalog summaries: no prompt, code or solution."
+          },
+          "paths": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Path"
+            }
+          },
+          "courses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CourseSummary"
+            }
+          },
+          "lessonProgress": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LessonProgressEntry"
+            }
+          },
+          "notes": {
+            "type": "object",
+            "description": "Question id to note.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Note"
+            }
+          },
+          "progress": {
+            "type": "object",
+            "description": "Question id to spaced-repetition progress.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Progress"
+            }
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            },
+            "description": "Newest 50 attempts."
+          },
+          "attemptsHasMore": {
+            "type": "boolean",
+            "description": "Older attempts exist beyond the bootstrap window; page through GET /api/attempts."
+          },
+          "activity": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityDay"
+            }
+          },
+          "stats": {
+            "$ref": "#/components/schemas/Stats"
+          }
+        }
+      },
+      "LessonProgressEntry": {
+        "type": "object",
+        "required": [
+          "completed",
+          "updatedAt"
+        ],
+        "properties": {
+          "completed": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "RFC 3339 UTC."
+          }
+        }
+      },
+      "Export": {
+        "type": "object",
+        "description": "Body of the GET /api/export JSON download.",
+        "required": [
+          "exportedAt",
+          "user",
+          "progress",
+          "attempts",
+          "lessonProgress",
+          "notes"
+        ],
+        "properties": {
+          "exportedAt": {
+            "type": "string",
+            "description": "RFC 3339 UTC."
+          },
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "progress": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Progress"
+            }
+          },
+          "attempts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attempt"
+            }
+          },
+          "lessonProgress": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LessonProgressEntry"
+            }
+          },
+          "notes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Note"
+            }
+          }
+        }
+      },
+      "ExecuteResult": {
+        "type": "object",
+        "required": [
+          "output",
+          "exitCode",
+          "durationMs",
+          "timedOut",
+          "truncated"
+        ],
+        "properties": {
+          "output": {
+            "type": "string"
+          },
+          "exitCode": {
+            "type": "integer"
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "timedOut": {
+            "type": "boolean"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RegisterInput": {
+        "type": "object",
+        "required": [
+          "name",
+          "email",
+          "password",
+          "timezone"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "2-40 characters."
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "description": "10-72 bytes."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone, e.g. Europe/Paris."
+          }
+        }
+      },
+      "LoginInput": {
+        "type": "object",
+        "required": [
+          "email",
+          "password"
+        ],
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
+        }
+      },
+      "SettingsInput": {
+        "type": "object",
+        "description": "Full replacement of preferences.",
+        "required": [
+          "name",
+          "goal",
+          "timezone",
+          "reviewPace"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "2-40 characters."
+          },
+          "goal": {
+            "type": "integer",
+            "description": "Daily goal, 1-30."
+          },
+          "timezone": {
+            "type": "string",
+            "description": "IANA time zone."
+          },
+          "reviewPace": {
+            "type": "integer",
+            "description": "50, 100 or 150."
+          }
+        }
+      },
+      "AttemptInput": {
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "properties": {
+          "answer": {
+            "type": "string",
+            "description": "Written or numeric answer; up to 60000 characters."
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Zero-based option indexes; required for choice and multi_select formats."
+          },
+          "elapsedSeconds": {
+            "type": "integer",
+            "description": "Time spent, 0-86400; defaults to 0."
+          }
+        }
+      },
+      "AssessInput": {
+        "type": "object",
+        "required": [
+          "criteria"
+        ],
+        "properties": {
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "boolean"
+            },
+            "description": "One boolean per rubric item."
+          }
+        }
+      },
+      "NoteInput": {
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "properties": {
+          "body": {
+            "type": "string",
+            "description": "1-5000 characters after trimming."
+          }
+        }
+      },
+      "BookmarkInput": {
+        "type": "object",
+        "required": [
+          "bookmarked"
+        ],
+        "properties": {
+          "bookmarked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "LessonProgressInput": {
+        "type": "object",
+        "required": [
+          "completed"
+        ],
+        "properties": {
+          "completed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ExecuteInput": {
+        "type": "object",
+        "required": [
+          "code",
+          "mode"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Up to 60000 characters."
+          },
+          "tests": {
+            "type": "string",
+            "description": "Required and non-empty when mode is test; up to 60000 characters."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "run",
+              "test"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
