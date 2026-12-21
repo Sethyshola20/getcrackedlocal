@@ -59,14 +59,15 @@ func (s *Server) settings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var request struct {
-		Name     string `json:"name"`
-		Goal     int    `json:"goal"`
-		Timezone string `json:"timezone"`
+		Name       string `json:"name"`
+		Goal       int    `json:"goal"`
+		Timezone   string `json:"timezone"`
+		ReviewPace int    `json:"reviewPace"`
 	}
 	if !decode(w, r, &request) {
 		return
 	}
-	if err := s.identity.UpdatePreferences(r.Context(), *user, identityapp.Preferences{Name: request.Name, Goal: request.Goal, Timezone: request.Timezone}); err != nil {
+	if err := s.identity.UpdatePreferences(r.Context(), *user, identityapp.Preferences{Name: request.Name, Goal: request.Goal, Timezone: request.Timezone, ReviewPace: request.ReviewPace}); err != nil {
 		respondError(w, err)
 		return
 	}

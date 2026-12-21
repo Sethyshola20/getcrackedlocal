@@ -6,6 +6,7 @@ PRAGMA busy_timeout=5000;
 CREATE TABLE IF NOT EXISTS users (
  id INTEGER PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
  password_hash TEXT NOT NULL, goal INTEGER NOT NULL DEFAULT 5, timezone TEXT NOT NULL DEFAULT 'UTC',
+ review_pace INTEGER NOT NULL DEFAULT 100,
  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 );
 CREATE TABLE IF NOT EXISTS sessions (
@@ -36,4 +37,4 @@ CREATE TABLE IF NOT EXISTS notes (
  body TEXT NOT NULL, updated_at TEXT NOT NULL,
  PRIMARY KEY(user_id,question_id)
 );
-PRAGMA user_version=2;
+PRAGMA user_version=3;

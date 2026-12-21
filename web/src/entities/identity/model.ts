@@ -4,4 +4,5 @@ export type User = {
   email: string;
   goal: number;
   timezone: string;
+  reviewPace: number;
 };

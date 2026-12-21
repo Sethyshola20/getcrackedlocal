@@ -275,11 +275,11 @@ func TestOriginProtectionAndExport(t *testing.T) {
 	if strings.Contains(w.Body.String(), "password_hash") || strings.Contains(w.Body.String(), "token_hash") {
 		t.Fatal("export contains authentication secrets")
 	}
-	w = request(t, a, "PATCH", "/api/settings", map[string]any{"name": "Test", "goal": 7, "timezone": "Europe/Paris"}, cookie)
+	w = request(t, a, "PATCH", "/api/settings", map[string]any{"name": "Test", "goal": 7, "timezone": "Europe/Paris", "reviewPace": 100}, cookie)
 	if w.Code != 200 {
 		t.Fatal(w.Body.String())
 	}
-	w = request(t, a, "PATCH", "/api/settings", map[string]any{"name": "Test", "goal": 0, "timezone": "UTC"}, cookie)
+	w = request(t, a, "PATCH", "/api/settings", map[string]any{"name": "Test", "goal": 0, "timezone": "UTC", "reviewPace": 100}, cookie)
 	if w.Code != 400 {
 		t.Fatal("invalid goal accepted")
 	}

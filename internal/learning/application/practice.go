@@ -31,7 +31,7 @@ func (s *Practice) Question(id string) (curriculum.Question, error) {
 	}
 	return q, nil
 }
-func (s *Practice) Submit(ctx context.Context, learner domain.LearnerID, id string, in curriculum.Submission) (Result, error) {
+func (s *Practice) Submit(ctx context.Context, learner domain.LearnerID, id string, in curriculum.Submission, pace domain.Pace) (Result, error) {
 	q, err := s.Question(id)
 	if err != nil {
 		return Result{}, err
@@ -53,13 +53,13 @@ func (s *Practice) Submit(ctx context.Context, learner domain.LearnerID, id stri
 				return err
 			}
 			p.RecordAttempt()
-			p.RecordScore(a.Score, now)
+			p.RecordScore(a.Score, now, pace)
 			return tx.SaveProgress(ctx, p)
 		})
 	}
 	return Result{q, a.ID, a.Score}, err
 }
-func (s *Practice) Reflect(ctx context.Context, learner domain.LearnerID, id domain.AttemptID, criteria []bool) (domain.Score, error) {
+func (s *Practice) Reflect(ctx context.Context, learner domain.LearnerID, id domain.AttemptID, criteria []bool, pace domain.Pace) (domain.Score, error) {
 	var score domain.Score
 	err := s.uow.WithinTransaction(ctx, func(tx Transaction) error {
 		a, err := tx.Attempt(ctx, learner, id)
@@ -77,7 +77,7 @@ func (s *Practice) Reflect(ctx context.Context, learner domain.LearnerID, id dom
 		if err != nil {
 			return err
 		}
-		p.RecordScore(a.Score, s.clock.Now())
+		p.RecordScore(a.Score, s.clock.Now(), pace)
 		if err = tx.SaveAssessment(ctx, a); err != nil {
 			return err
 		}

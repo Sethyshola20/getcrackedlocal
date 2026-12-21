@@ -21,8 +21,8 @@ type Identity interface {
 }
 type Practice interface {
 	Question(string) (curriculum.Question, error)
-	Submit(context.Context, learning.LearnerID, string, curriculum.Submission) (learningapp.Result, error)
-	Reflect(context.Context, learning.LearnerID, learning.AttemptID, []bool) (learning.Score, error)
+	Submit(context.Context, learning.LearnerID, string, curriculum.Submission, learning.Pace) (learningapp.Result, error)
+	Reflect(context.Context, learning.LearnerID, learning.AttemptID, []bool, learning.Pace) (learning.Score, error)
 	Bookmark(context.Context, learning.LearnerID, string, bool) error
 	Attempt(context.Context, learning.LearnerID, learning.AttemptID) (learning.Attempt, learningapp.Result, error)
 	CompleteLesson(context.Context, learning.LearnerID, string, bool) error

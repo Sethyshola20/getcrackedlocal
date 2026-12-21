@@ -32,7 +32,44 @@ func Open(path string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate sqlite: %w", err)
 	}
+	// schema.sql only creates missing tables, so columns added after the first
+	// release are applied here, guarded, to keep existing databases valid.
+	for _, column := range []struct{ name, definition string }{
+		{"review_pace", "INTEGER NOT NULL DEFAULT 100"},
+	} {
+		if err = ensureColumn(db, "users", column.name, column.definition); err != nil {
+			_ = db.Close()
+			return nil, fmt.Errorf("migrate sqlite: %w", err)
+		}
+	}
 	return &Store{db}, nil
+}
+
+// ensureColumn adds a column to an existing table when absent, using the
+// table_info pragma because SQLite has no ADD COLUMN IF NOT EXISTS.
+func ensureColumn(db *sql.DB, table, column, definition string) error {
+	rows, err := db.Query(fmt.Sprintf("PRAGMA table_info(%s)", table))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var cid int
+		var name, kind string
+		var notNull, pk int
+		var dflt sql.NullString
+		if err = rows.Scan(&cid, &name, &kind, &notNull, &dflt, &pk); err != nil {
+			return err
+		}
+		if name == column {
+			return nil
+		}
+	}
+	if err = rows.Err(); err != nil {
+		return err
+	}
+	_, err = db.Exec(fmt.Sprintf("ALTER TABLE %s ADD COLUMN %s %s", table, column, definition))
+	return err
 }
 func (s *Store) Close() error                   { return s.db.Close() }
 func (s *Store) Accounts() *AccountRepository   { return &AccountRepository{s.db} }

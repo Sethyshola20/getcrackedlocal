@@ -17,14 +17,14 @@ type scanner interface{ Scan(...any) error }
 
 func account(row scanner) (domain.Account, error) {
 	var a domain.Account
-	err := row.Scan(&a.ID, &a.Name, &a.Email, &a.PasswordHash, &a.Goal, &a.Timezone)
+	err := row.Scan(&a.ID, &a.Name, &a.Email, &a.PasswordHash, &a.Goal, &a.Timezone, &a.ReviewPace)
 	if errors.Is(err, sql.ErrNoRows) {
 		return a, fault.New(fault.NotFound, "Account not found.")
 	}
 	return a, err
 }
 func (r *AccountRepository) Create(ctx context.Context, a domain.Account) (domain.Account, error) {
-	result, err := r.db.ExecContext(ctx, "INSERT INTO users(name,email,password_hash,goal,timezone) VALUES(?,?,?,?,?)", a.Name, a.Email, a.PasswordHash, a.Goal, a.Timezone)
+	result, err := r.db.ExecContext(ctx, "INSERT INTO users(name,email,password_hash,goal,timezone,review_pace) VALUES(?,?,?,?,?,?)", a.Name, a.Email, a.PasswordHash, a.Goal, a.Timezone, a.ReviewPace)
 	if err != nil {
 		if strings.Contains(err.Error(), "UNIQUE constraint failed: users.email") {
 			return a, fault.New(fault.Conflict, "An account with that email already exists. Try signing in.")
@@ -36,10 +36,10 @@ func (r *AccountRepository) Create(ctx context.Context, a domain.Account) (domai
 	return a, err
 }
 func (r *AccountRepository) ByEmail(ctx context.Context, email domain.Email) (domain.Account, error) {
-	return account(r.db.QueryRowContext(ctx, "SELECT id,name,email,password_hash,goal,timezone FROM users WHERE email=?", email))
+	return account(r.db.QueryRowContext(ctx, "SELECT id,name,email,password_hash,goal,timezone,review_pace FROM users WHERE email=?", email))
 }
 func (r *AccountRepository) Save(ctx context.Context, a domain.Account) error {
-	_, err := r.db.ExecContext(ctx, "UPDATE users SET name=?,goal=?,timezone=? WHERE id=?", a.Name, a.Goal, a.Timezone, a.ID)
+	_, err := r.db.ExecContext(ctx, "UPDATE users SET name=?,goal=?,timezone=?,review_pace=? WHERE id=?", a.Name, a.Goal, a.Timezone, a.ReviewPace, a.ID)
 	return err
 }
 func (r *SessionRepository) Create(ctx context.Context, s domain.Session) error {
@@ -47,7 +47,7 @@ func (r *SessionRepository) Create(ctx context.Context, s domain.Session) error 
 	return err
 }
 func (r *SessionRepository) Resolve(ctx context.Context, hash string, now time.Time) (domain.Account, error) {
-	return account(r.db.QueryRowContext(ctx, "SELECT u.id,u.name,u.email,u.password_hash,u.goal,u.timezone FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>?", hash, timestamp(now)))
+	return account(r.db.QueryRowContext(ctx, "SELECT u.id,u.name,u.email,u.password_hash,u.goal,u.timezone,u.review_pace FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>?", hash, timestamp(now)))
 }
 func (r *SessionRepository) Delete(ctx context.Context, hash string) error {
 	_, err := r.db.ExecContext(ctx, "DELETE FROM sessions WHERE token_hash=?", hash)

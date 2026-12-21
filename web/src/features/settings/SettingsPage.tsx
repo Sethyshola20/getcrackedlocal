@@ -10,6 +10,7 @@ import {
   ArrowDownToLine,
   ArrowRight,
   Check,
+  Gauge,
   LoaderCircle,
   LogOut,
   Moon,
@@ -25,6 +26,11 @@ import {
   type Theme,
 } from "../../shared/storage/browser";
 import { cx } from "../../shared/lib/styles";
+import {
+  REVIEW_PACE_OPTIONS,
+  resolveReviewPace,
+  type ReviewPace,
+} from "./pace";
 
 export function SettingsPage() {
   const { data, refresh } = useWorkspace();
@@ -33,6 +39,9 @@ export function SettingsPage() {
     [goal, setGoal] = useState(data.user?.goal || 5),
     [timezone, setTimezone] = useState(
       data.user?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone,
+    ),
+    [pace, setPaceState] = useState<ReviewPace>(() =>
+      resolveReviewPace(data.user?.reviewPace),
     ),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -43,12 +52,34 @@ export function SettingsPage() {
     setTheme(next);
     applyTheme(next);
   }
+  async function pickPace(next: ReviewPace) {
+    setPaceState(next);
+    setError("");
+    try {
+      // Pace is saved instantly with the profile values already on the
+      // account, so unsaved edits in the form are never committed along
+      // with it.
+      await settingsApi.save({
+        name: data.user?.name ?? name,
+        goal: data.user?.goal ?? goal,
+        timezone: data.user?.timezone ?? timezone,
+        reviewPace: next,
+      });
+      await refresh();
+      toast("Your review pace is saved.");
+    } catch (e) {
+      setError((e as Error).message);
+      await refresh();
+      // Roll the control back to what the server actually kept.
+      setPaceState(resolveReviewPace(data.user?.reviewPace));
+    }
+  }
   async function save(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      await settingsApi.save({ name, goal, timezone });
+      await settingsApi.save({ name, goal, timezone, reviewPace: pace });
       await refresh();
       toast("Your workspace settings are saved.");
     } catch (e) {
@@ -101,6 +132,29 @@ export function SettingsPage() {
                 <Moon size={15} />
                 Dark
               </button>
+            </div>
+          </div>
+          <div className="settings-section">
+            <h2>Review pace</h2>
+            <p>
+              How quickly questions come back. Gentle reviews sooner,
+              aggressive later — a miss is always due tomorrow. Applies from
+              the next question you answer; already scheduled reviews keep
+              their dates.
+            </p>
+            <div className="theme-toggle" role="group" aria-label="Review pace">
+              {REVIEW_PACE_OPTIONS.map((option) => (
+                <button
+                  type="button"
+                  key={option.value}
+                  className={cx("theme-option", pace === option.value && "active")}
+                  aria-pressed={pace === option.value}
+                  onClick={() => pickPace(option.value)}
+                >
+                  <Gauge size={15} />
+                  {option.label}
+                </button>
+              ))}
             </div>
           </div>
           <form onSubmit={save}>

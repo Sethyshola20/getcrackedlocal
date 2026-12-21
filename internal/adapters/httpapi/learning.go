@@ -30,10 +30,12 @@ func (s *Server) submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var id learning.LearnerID
+	pace := learning.PaceStandard
 	if user != nil {
 		id = learning.LearnerID(user.ID)
+		pace = learning.Pace(user.ReviewPace.Percent())
 	}
-	result, err := s.practice.Submit(r.Context(), id, r.PathValue("id"), curriculum.Submission{Answer: request.Answer, Choices: request.Choices, ElapsedSeconds: request.Elapsed})
+	result, err := s.practice.Submit(r.Context(), id, r.PathValue("id"), curriculum.Submission{Answer: request.Answer, Choices: request.Choices, ElapsedSeconds: request.Elapsed}, pace)
 	if err != nil {
 		respondError(w, err)
 		return
@@ -55,7 +57,7 @@ func (s *Server) reflect(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &request) {
 		return
 	}
-	score, err := s.practice.Reflect(r.Context(), learning.LearnerID(user.ID), learning.AttemptID(id), request.Criteria)
+	score, err := s.practice.Reflect(r.Context(), learning.LearnerID(user.ID), learning.AttemptID(id), request.Criteria, learning.Pace(user.ReviewPace.Percent()))
 	if err != nil {
 		respondError(w, err)
 		return

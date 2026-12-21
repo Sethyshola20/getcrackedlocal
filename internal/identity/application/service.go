@@ -22,9 +22,10 @@ func New(accounts Accounts, sessions Sessions, passwords Passwords, tokens Token
 
 type Register struct{ Name, Email, Password, Timezone string }
 type Preferences struct {
-	Name     string
-	Goal     int
-	Timezone string
+	Name       string
+	Goal       int
+	Timezone   string
+	ReviewPace int
 }
 
 func (s *Service) Register(ctx context.Context, in Register) (domain.Account, domain.SessionGrant, error) {
@@ -97,7 +98,7 @@ func (s *Service) Logout(ctx context.Context, token string) error {
 	return s.sessions.Delete(ctx, s.tokens.Digest(token))
 }
 func (s *Service) UpdatePreferences(ctx context.Context, a domain.Account, in Preferences) error {
-	if err := a.UpdatePreferences(in.Name, in.Goal, in.Timezone); err != nil {
+	if err := a.UpdatePreferences(in.Name, in.Goal, in.Timezone, domain.ReviewPace(in.ReviewPace)); err != nil {
 		return err
 	}
 	return s.accounts.Save(ctx, a)

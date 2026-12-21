@@ -9,18 +9,19 @@ import (
 )
 
 type UserDTO struct {
-	ID       int64  `json:"id"`
-	Name     string `json:"name"`
-	Email    string `json:"email"`
-	Goal     int    `json:"goal"`
-	Timezone string `json:"timezone"`
+	ID         int64  `json:"id"`
+	Name       string `json:"name"`
+	Email      string `json:"email"`
+	Goal       int    `json:"goal"`
+	Timezone   string `json:"timezone"`
+	ReviewPace int    `json:"reviewPace"`
 }
 
 func userView(a *identity.Account) *UserDTO {
 	if a == nil {
 		return nil
 	}
-	return &UserDTO{int64(a.ID), a.Name, string(a.Email), a.Goal, a.Timezone}
+	return &UserDTO{int64(a.ID), a.Name, string(a.Email), a.Goal, a.Timezone, a.ReviewPace.Percent()}
 }
 
 type ReferenceDTO struct {
