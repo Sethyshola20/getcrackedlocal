@@ -249,6 +249,14 @@ export function SettingsPage() {
                 <ArrowDownToLine size={16} />
                 Export my progress
               </a>
+              <p>
+                Question fronts and backs for import into Anki or any
+                spaced-repetition app. Answer history is not included.
+              </p>
+              <a className="button secondary" href="/api/export/anki.csv" download>
+                <ArrowDownToLine size={16} />
+                Download Anki deck (CSV)
+              </a>
             </div>
             <div className="settings-section">
               <button className="logout-button" onClick={logout}>

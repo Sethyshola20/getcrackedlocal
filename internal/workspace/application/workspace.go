@@ -101,3 +101,8 @@ func (s *Service) Export(ctx context.Context, user identity.Account) (Export, er
 	result.Notes, err = s.reader.Notes(ctx, id)
 	return result, err
 }
+
+// Deck returns the whole practice bank as a read model for spaced-repetition
+// decks. It deliberately carries no learner history: practicing a card is a
+// property of the question, not of the account.
+func (s *Service) Deck() []curriculum.Question { return s.catalog.Questions() }

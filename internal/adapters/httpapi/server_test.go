@@ -2,11 +2,13 @@ package httpapi
 
 import (
 	"bytes"
+	"encoding/csv"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -284,6 +286,63 @@ func TestOriginProtectionAndExport(t *testing.T) {
 		t.Fatal("invalid goal accepted")
 	}
 }
+
+// TestAnkiDeckCharacterization pins the Anki CSV contract: auth required, CSV
+// headers, one row per catalog question, and RFC 4180 quoting. Expected cell
+// values are derived from the embedded bank itself, so the test fails if the
+// deck drifts from the catalog.
+func TestAnkiDeckCharacterization(t *testing.T) {
+	a := testApp(t)
+	w := request(t, a, "GET", "/api/export/anki.csv", nil, nil)
+	if w.Code != 401 {
+		t.Fatal("anonymous anki deck download allowed")
+	}
+	cookie := account(t, a, "anki@example.test")
+	w = request(t, a, "GET", "/api/export/anki.csv", nil, cookie)
+	if w.Code != 200 {
+		t.Fatalf("anki deck unavailable: %d %s", w.Code, w.Body.String())
+	}
+	if w.Header().Get("Content-Type") != "text/csv; charset=utf-8" {
+		t.Fatalf("unexpected content type: %s", w.Header().Get("Content-Type"))
+	}
+	if disposition := w.Header().Get("Content-Disposition"); !strings.Contains(disposition, `attachment; filename="understack-anki.csv"`) {
+		t.Fatalf("unexpected content disposition: %s", disposition)
+	}
+	rows, err := csv.NewReader(strings.NewReader(w.Body.String())).ReadAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bank, err := catalog.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	questions := bank.Questions()
+	if len(rows) != len(questions)+1 {
+		t.Fatalf("deck has %d rows; want header plus %d questions", len(rows), len(questions))
+	}
+	if !slices.Equal(rows[0], []string{"Front", "Back", "Tags"}) {
+		t.Fatalf("unexpected header row: %v", rows[0])
+	}
+	plain := func(markdown string) string {
+		return strings.ReplaceAll(strings.ReplaceAll(markdown, "**", ""), "`", "")
+	}
+	for i, q := range questions {
+		want := []string{plain(q.Title) + "\n\n" + plain(q.Prompt), plain(q.Solution), q.Topic + " " + strings.ToLower(string(q.Difficulty))}
+		if !slices.Equal(rows[i+1], want) {
+			t.Fatalf("row %d (%s): got %q; want %q", i, q.ID, rows[i+1], want)
+		}
+	}
+	// A front holding a comma must arrive quoted, or the decoder above would
+	// have split the record; the raw bytes must also double embedded quotes.
+	body := w.Body.String()
+	if !slices.ContainsFunc(rows[1:], func(row []string) bool { return strings.Contains(row[0], ",") }) {
+		t.Fatal("fixture lost its comma-bearing fronts; quoting is unverified")
+	}
+	if !strings.Contains(body, `""`) {
+		t.Fatal("no doubled quotes in raw CSV; quote escaping not exercised")
+	}
+}
+
 func TestDatabaseSurvivesReopen(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "persistent.db")
 	a, err := newTestFixture(path, t.TempDir())

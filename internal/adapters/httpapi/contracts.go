@@ -33,6 +33,7 @@ type Practice interface {
 type Workspace interface {
 	Dashboard(context.Context, *identity.Account) (workspace.Snapshot, error)
 	Export(context.Context, identity.Account) (workspace.Export, error)
+	Deck() []curriculum.Question
 }
 type Curriculum interface {
 	Course(string) (curriculum.Course, error)
