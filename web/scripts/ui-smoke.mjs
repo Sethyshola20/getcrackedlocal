@@ -11,6 +11,14 @@
 // matrix and adds the horizontal-overflow invariant, because real mobile
 // breakage is a layout question only a real viewport can answer.
 //
+// The wide matrix includes every teaching surface the wave-18 axe audit
+// caught unwatched (/questions/:id, /paths, /paths/:id, /courses,
+// /courses/:id and a lesson deep link): each new route carries the same
+// ready-selector + zero-error discipline as the original six, plus at least
+// one honest structural assertion computed from the bootstrap's catalog —
+// the rendered DOM must agree with the wire data, never with a hardcoded
+// count that can drift.
+//
 // Opt-in by design: the repo ships no browser. Not part of `npm test`, not
 // part of CI. Structural assertions only — never pixel diffs.
 
@@ -38,7 +46,7 @@ and light, at desktop (1280×900) and phone (390×844) width. One-time setup
 // means this route has actually rendered: every page is lazy-loaded, so
 // "the boot splash hid" alone can race the route chunk painting. Names are
 // used in logs and screenshot names.
-const ROUTES = [
+const STATIC_ROUTES = [
   { name: "overview", path: "/", ready: ".stats-grid .stat" },
   {
     name: "library",
@@ -54,16 +62,75 @@ const ROUTES = [
   { name: "progress", path: "/progress", ready: ".heatmap [aria-label]" },
   { name: "settings", path: "/settings", ready: ".settings-panel" },
 ];
+
+/** The teaching surfaces, resolved against the seeded bootstrap's catalog.
+ * Every id comes from the wire data (stable bank ids, no hardcoded fixture
+ * that rots when the catalog grows); `ready` is the selector whose
+ * appearance means this specific route really painted — never the boot
+ * splash, never a generic shell element. */
+function catalogRoutes(picks) {
+  const enc = encodeURIComponent;
+  return [
+    {
+      name: "question",
+      path: `/questions/${enc(picks.question.id)}`,
+      // Only the loaded question paints this: the not-found branch renders
+      // an .empty-state, the fetch-in-progress state a .question-loading.
+      ready: ".question-content h1",
+    },
+    {
+      name: "paths",
+      path: "/paths",
+      ready: ".path-grid.paths-full .path-card",
+    },
+    {
+      name: "pathDetail",
+      path: `/paths/${enc(picks.path.id)}`,
+      // A wrong id renders the not-found .empty-state instead of the hero.
+      ready: ".path-detail-hero h1",
+    },
+    {
+      name: "courses",
+      path: "/courses",
+      ready: ".all-topic-grid .curriculum-card",
+    },
+    {
+      name: "courseDetail",
+      path: `/courses/${enc(picks.course.id)}`,
+      // The load/error state renders .course-load-state; the syllabus only
+      // exists once the course has genuinely arrived.
+      ready: ".course-syllabus",
+    },
+    {
+      name: "lesson",
+      path: `/courses/${enc(picks.course.id)}?lesson=${enc(picks.lesson.id)}`,
+      // The reading body exists only in the lesson-reader branch of the
+      // route; the overview and load states never paint it.
+      ready: ".course-article .course-reading",
+    },
+  ];
+}
 const THEMES = ["dark", "light"];
 
 // The narrow pass re-tours a REDUCED matrix at phone width, both themes:
 // the surfaces a phone actually opens. /review rides along because the
 // review queue's forecast strip is the most overflow-prone surface in the
-// app. /progress and /settings stay wide-only: the heatmap and settings form
-// are covered by the wide matrix, and the narrow pass guards the overflow
-// contract on the routes that actually reflow (responsive.css hides/reflows
-// different parts per route — see the per-page assertions).
-const NARROW_ROUTES = ["overview", "library", "review", "history"];
+// app. The question page and the lesson reader ride along for the same
+// reason: they are the two teaching surfaces a learner actually opens on a
+// phone, and the wave-18 audit proved neither was ever watched. /progress,
+// /settings and the catalog browses stay wide-only: the heatmap, settings
+// form and listing grids are covered by the wide matrix, and the narrow
+// pass guards the overflow contract on the routes that actually reflow
+// (responsive.css hides/reflows different parts per route — see the
+// per-page assertions).
+const NARROW_ROUTES = [
+  "overview",
+  "library",
+  "review",
+  "history",
+  "question",
+  "lesson",
+];
 const NARROW_VIEWPORT = { width: 390, height: 844 };
 
 // ---------------------------------------------------------------------------
@@ -418,7 +485,7 @@ async function seedWorkspace(request, base) {
       `graded=${graded} pending=${pending}`,
     );
   }
-  return { graded, pending, email };
+  return { graded, pending, email, catalog: data };
 }
 
 // ---------------------------------------------------------------------------
@@ -716,6 +783,279 @@ async function assertProgress(browserPage) {
   );
 }
 
+// --- teaching-surface invariants (the wave-18 unwatched routes) --------------
+
+/** Independent oracle over the wire data: every lesson that teaches a
+ * question, in catalog order — the same rule the client's lessonAllFor
+ * applies, recomputed here from the bootstrap the server actually sent.
+ * The DOM must agree with THIS, never with a hardcoded expectation. */
+function taughtInLessons(courses, questionId) {
+  const found = [];
+  for (const course of courses ?? []) {
+    for (const lesson of course.lessons ?? []) {
+      if (new Set(lesson.questionIds ?? []).has(questionId))
+        found.push({
+          courseId: course.id,
+          lessonId: lesson.id,
+          courseTitle: course.title,
+        });
+    }
+  }
+  return found;
+}
+
+/** Deterministic fixtures from the seeded bootstrap: the first choice-format
+ * question taught by exactly one lesson (the original single-link TAUGHT IN
+ * shape), the first path, the first course and its first lesson. Setup
+ * fails loudly if the catalog ever loses these — the gate guards surfaces,
+ * and a missing fixture means the assertion could not be honest. */
+function pickCatalogFixtures(catalog) {
+  const taught = (q) => taughtInLessons(catalog.courses, q.id).length;
+  const choices = catalog.questions.filter((q) => q.format === "choice");
+  const question =
+    choices.find((q) => taught(q) === 1) ||
+    choices.find((q) => taught(q) > 0) ||
+    choices[0];
+  const path = catalog.paths[0];
+  const course = catalog.courses.find((c) => c.lessons.length > 0);
+  if (!question || !path || !course)
+    fail(
+      "setup",
+      "seed",
+      "bootstrap catalog lacks the fixtures the teaching-surface gate needs",
+      `questions=${catalog.questions.length} paths=${catalog.paths?.length ?? 0} courses=${catalog.courses?.length ?? 0}`,
+    );
+  return { question, path, course, lesson: course.lessons[0] };
+}
+
+/** /questions/:id — the page wave-18 proved was never smoke-watched. The
+ * TAUGHT IN meta line must agree with the wire data: every lesson teaching
+ * the question renders a link, exactly one label row, and a question with
+ * NO teaching lesson renders no row at all (the absence rule — never an
+ * empty shell). */
+async function assertQuestion(browserPage, catalog, picks) {
+  const expected = taughtInLessons(catalog.courses, picks.question.id);
+  const labelCount = await browserPage
+    .getByText("TAUGHT IN", { exact: true })
+    .count();
+  if (expected.length === 0) {
+    check(
+      labelCount === 0,
+      "a question no lesson teaches renders NO TAUGHT IN row (absence rule)",
+      `rendered ${labelCount} label(s) for an untaught question`,
+    );
+    return;
+  }
+  check(
+    labelCount === 1,
+    "the taught question renders exactly one TAUGHT IN meta row",
+    `rendered ${labelCount}`,
+  );
+  const href = (l) =>
+    `/courses/${encodeURIComponent(l.courseId)}?lesson=${encodeURIComponent(l.lessonId)}`;
+  const links = browserPage.locator('.question-content a[href^="/courses/"]');
+  const linkCount = await links.count();
+  check(
+    linkCount === expected.length,
+    "every lesson teaching this question gets its own TAUGHT IN link",
+    `expected ${expected.length}, rendered ${linkCount}`,
+  );
+  for (const lesson of expected) {
+    check(
+      (await browserPage
+        .locator(`.question-content a[href="${href(lesson)}"]`)
+        .count()) === 1,
+      `TAUGHT IN link points at ${href(lesson)}`,
+    );
+  }
+  const h1 = (await browserPage.locator(".question-content h1").innerText())
+    .trim();
+  check(
+    h1 === picks.question.title,
+    "question page renders the bank question's title",
+    `rendered "${h1}", expected "${picks.question.title}"`,
+  );
+}
+
+/** /paths — the path card grid must render the whole catalog, in order. */
+async function assertPaths(browserPage, catalog) {
+  const cards = browserPage.locator(".path-grid.paths-full .path-card");
+  check(
+    (await cards.count()) === catalog.paths.length,
+    "path card grid renders one card per catalog path",
+    `catalog ${catalog.paths.length}, rendered ${await cards.count()}`,
+  );
+  const titles = (
+    await browserPage
+      .locator(".path-grid.paths-full .path-card h2")
+      .allInnerTexts()
+  ).map((t) => t.trim());
+  check(
+    JSON.stringify(titles) ===
+      JSON.stringify(catalog.paths.map((p) => p.name)),
+    "path card h2 titles match the catalog, in order",
+    `rendered [${titles.join(" | ")}]`,
+  );
+}
+
+/** /paths/:id — the hero names the path, one stage per difficulty level
+ * lists exactly the path's questions, each opening inside the path. */
+async function assertPathDetail(browserPage, picks) {
+  const hero = (
+    await browserPage.locator(".path-detail-hero h1").innerText()
+  ).trim();
+  check(
+    hero === picks.path.name,
+    "path detail hero renders the path's name",
+    `rendered "${hero}", expected "${picks.path.name}"`,
+  );
+  check(
+    (await browserPage.locator(".path-stage").count()) === 4,
+    "path detail renders one stage section per difficulty level",
+    `rendered ${await browserPage.locator(".path-stage").count()}`,
+  );
+  const links = browserPage.locator(".path-stage-question");
+  const linkCount = await links.count();
+  check(
+    linkCount === picks.path.questionIds.length,
+    "path stages list every question of the path",
+    `path carries ${picks.path.questionIds.length}, stages render ${linkCount}`,
+  );
+  const listed = (
+    await links.evaluateAll((els) =>
+      els.map((el) => new URL(el.getAttribute("href"), "http://x")),
+    )
+  ).map((u) => ({
+    question: decodeURIComponent(u.pathname.slice("/questions/".length)),
+    path: u.searchParams.get("path"),
+  }));
+  check(
+    JSON.stringify(listed.map((l) => l.question).sort()) ===
+      JSON.stringify([...picks.path.questionIds].sort()),
+    "the staged questions are exactly the path's questions",
+  );
+  check(
+    listed.every((l) => l.path === picks.path.id),
+    "every stage link opens the question inside the path (?path=)",
+  );
+}
+
+/** /courses — the curriculum card grid must carry an h2 per catalog course. */
+async function assertCourses(browserPage, catalog) {
+  const cards = browserPage.locator(".all-topic-grid .curriculum-card");
+  check(
+    (await cards.count()) === catalog.courses.length,
+    "curriculum grid renders one card per catalog course",
+    `catalog ${catalog.courses.length}, rendered ${await cards.count()}`,
+  );
+  const titles = (
+    await browserPage
+      .locator(".all-topic-grid .curriculum-card h2")
+      .allInnerTexts()
+  ).map((t) => t.trim());
+  check(
+    JSON.stringify(titles) ===
+      JSON.stringify(catalog.courses.map((c) => c.title)),
+    "curriculum card h2 titles match the course catalog, in order",
+    `rendered [${titles.join(" | ")}]`,
+  );
+}
+
+/** /courses/:id — the overview's curriculum syllabus lists every module and
+ * lesson of the course, and the CTA deep-links the first unfinished lesson
+ * (computed from the same wire state the component reads). */
+async function assertCourseDetail(browserPage, catalog, picks) {
+  const syllabus = (await browserPage.locator(".course-syllabus > h2")
+    .innerText()).trim();
+  check(
+    syllabus === "Your curriculum",
+    "course overview renders the curriculum syllabus",
+    `rendered "${syllabus}"`,
+  );
+  check(
+    (await browserPage.locator(".course-syllabus .course-module").count()) ===
+      picks.course.modules.length,
+    "one curriculum module section per course stage",
+    `course has ${picks.course.modules.length} modules`,
+  );
+  const lessonLinks = browserPage.locator(
+    ".course-syllabus .course-lesson-list a",
+  );
+  check(
+    (await lessonLinks.count()) === picks.course.lessons.length,
+    "the curriculum lists every lesson of the course",
+    `course has ${picks.course.lessons.length} lessons`,
+  );
+  const h1 = (
+    await browserPage.locator(".page-heading.course-heading h1").innerText()
+  ).trim();
+  check(
+    h1 === picks.course.title,
+    "course overview renders the course title",
+    `rendered "${h1}", expected "${picks.course.title}"`,
+  );
+  const next =
+    picks.course.lessons.find(
+      (l) => !catalog.lessonProgress[l.id]?.completed,
+    ) ?? picks.course.lessons[0];
+  const startHref = await browserPage
+    .locator(".course-start .button")
+    .getAttribute("href");
+  check(
+    startHref ===
+      `/courses/${encodeURIComponent(picks.course.id)}?lesson=${encodeURIComponent(next.id)}`,
+    "the course CTA deep-links the first incomplete lesson",
+    `rendered "${startHref}", expected lesson ${next.id}`,
+  );
+}
+
+/** /courses/:id?lesson=… — the reader: the requested lesson's title, the
+ * curriculum chapter nav marking it aria-current, a non-empty body, and a
+ * practice section for every question the lesson teaches. */
+async function assertLesson(browserPage, picks) {
+  const h1 = (
+    await browserPage.locator(".page-heading.course-heading h1").innerText()
+  ).trim();
+  check(
+    h1 === picks.lesson.title,
+    "lesson reader renders the deep-linked lesson's title",
+    `rendered "${h1}", expected "${picks.lesson.title}"`,
+  );
+  const nav = browserPage.locator(
+    'nav.course-chapters[aria-label="Course curriculum"]',
+  );
+  check(
+    (await nav.count()) === 1,
+    "lesson reader renders the curriculum chapter nav",
+    `rendered ${await nav.count()}`,
+  );
+  const current = nav.locator('a[aria-current="page"]');
+  check(
+    (await current.count()) === 1,
+    "chapter nav marks exactly one lesson aria-current=page",
+    `rendered ${await current.count()}`,
+  );
+  const currentHref = await current.getAttribute("href");
+  check(
+    currentHref ===
+      `/courses/${encodeURIComponent(picks.course.id)}?lesson=${encodeURIComponent(picks.lesson.id)}`,
+    "aria-current points at the deep-linked lesson",
+    `rendered "${currentHref}"`,
+  );
+  const reading = browserPage.locator(".course-article .course-reading");
+  check(
+    (await reading.count()) === 1 &&
+      (await reading.innerText()).trim().length > 0,
+    "the lesson body section renders non-empty reading content",
+  );
+  const practice = browserPage.locator(".course-practice .text-link");
+  check(
+    (await practice.count()) === picks.lesson.questionIds.length,
+    "the practice section links every question the lesson teaches",
+    `lesson teaches ${picks.lesson.questionIds.length}, rendered ${await practice.count()}`,
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Orchestration
 // ---------------------------------------------------------------------------
@@ -789,6 +1129,14 @@ async function main() {
     attachDiagnostics(browserPage);
 
     const seeded = await seedWorkspace(browserPage.context().request, base);
+    // Fixtures and routes come from the seeded catalog itself: the bank ids
+    // are stable, and a missing fixture is a loud setup failure, not a
+    // silently weaker gate.
+    const picks = pickCatalogFixtures(seeded.catalog);
+    const routes = [...STATIC_ROUTES, ...catalogRoutes(picks)];
+    log.push(
+      `teaching fixtures: question ${picks.question.id}, path ${picks.path.id}, course ${picks.course.id}, lesson ${picks.lesson.id}`,
+    );
     if (args.shots) fs.mkdirSync(args.shots, { recursive: true });
 
     const bandColors = {};
@@ -802,7 +1150,7 @@ async function main() {
         (t) => localStorage.setItem("understack_theme", t),
         theme,
       );
-      for (const route of ROUTES) {
+      for (const route of routes) {
         await inContext(theme, route.path, () => openPage(browserPage, route));
         await checkThemeApplied(browserPage, theme);
         await checkNoNegativeScoreChip(browserPage);
@@ -813,6 +1161,15 @@ async function main() {
         if (route.name === "history") await assertHistory(browserPage, seeded);
         if (route.name === "progress") await assertProgress(browserPage);
         if (route.name === "settings") await assertSettings(browserPage);
+        if (route.name === "question")
+          await assertQuestion(browserPage, seeded.catalog, picks);
+        if (route.name === "paths") await assertPaths(browserPage, seeded.catalog);
+        if (route.name === "pathDetail") await assertPathDetail(browserPage, picks);
+        if (route.name === "courses")
+          await assertCourses(browserPage, seeded.catalog);
+        if (route.name === "courseDetail")
+          await assertCourseDetail(browserPage, seeded.catalog, picks);
+        if (route.name === "lesson") await assertLesson(browserPage, picks);
         await checkCleanConsole();
         if (args.shots) {
           await browserPage.screenshot({
@@ -839,7 +1196,7 @@ async function main() {
         (t) => localStorage.setItem("understack_theme", t),
         theme,
       );
-      for (const route of ROUTES.filter((r) =>
+      for (const route of routes.filter((r) =>
         NARROW_ROUTES.includes(r.name),
       )) {
         await inContext(theme, route.path, () => openPage(browserPage, route));
@@ -850,6 +1207,9 @@ async function main() {
           await assertLibrary(browserPage, narrowBandColors, theme);
         if (route.name === "review") await assertReview(browserPage);
         if (route.name === "history") await assertHistory(browserPage, seeded);
+        if (route.name === "question")
+          await assertQuestion(browserPage, seeded.catalog, picks);
+        if (route.name === "lesson") await assertLesson(browserPage, picks);
         await checkNoHorizontalOverflow(browserPage);
         await checkCleanConsole();
         if (args.shots) {
@@ -867,9 +1227,9 @@ async function main() {
     cleanup();
     console.log(
       `\nUI smoke PASSED — ${
-        THEMES.length * ROUTES.length + THEMES.length * NARROW_ROUTES.length
+        THEMES.length * routes.length + THEMES.length * NARROW_ROUTES.length
       } page/theme renders (${
-        THEMES.length * ROUTES.length
+        THEMES.length * routes.length
       } wide @ 1280×900 + ${
         THEMES.length * NARROW_ROUTES.length
       } narrow @ 390×844)`,
