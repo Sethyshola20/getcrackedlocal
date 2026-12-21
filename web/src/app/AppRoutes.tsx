@@ -48,6 +48,11 @@ const SettingsPage = lazy(() =>
     default: module.SettingsPage,
   })),
 );
+const HistoryPage = lazy(() =>
+  import("../features/history/HistoryPage").then((module) => ({
+    default: module.HistoryPage,
+  })),
+);
 
 export function AppRoutes() {
   const location = useLocation();
@@ -75,6 +80,7 @@ export function AppRoutes() {
         <Route path="/courses" element={<Courses />} />
         <Route path="/courses/:id" element={<Courses />} />
         <Route path="/session/complete" element={<SessionComplete />} />
+        <Route path="/history" element={<HistoryPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route
           path="*"

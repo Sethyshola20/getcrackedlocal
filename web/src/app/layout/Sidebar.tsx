@@ -6,6 +6,7 @@ import {
   ChartNoAxesCombined,
   ChevronDown,
   GitBranch,
+  History,
   PanelTop,
   Plus,
   RotateCcw,
@@ -72,6 +73,10 @@ export function Sidebar({ mobile }: { mobile: boolean }) {
         <NavLink to="/progress">
           <ChartNoAxesCombined size={17} />
           My progress
+        </NavLink>
+        <NavLink to="/history">
+          <History size={17} />
+          Session history
         </NavLink>
       </nav>
       <div className="nav-caption topics-caption">
