@@ -8,6 +8,43 @@ export type QuestionFilters = {
   status?: string;
   mode?: "saved" | "review";
 };
+export type ReviewForecastDay = {
+  dayOffset: number;
+  count: number;
+};
+export type ReviewStats = {
+  dueNow: number;
+  overdue: number;
+  dueToday: number;
+  forecast: ReviewForecastDay[];
+};
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function computeReviewStats(
+  progress: Record<string, Progress>,
+  now: number,
+): ReviewStats {
+  const forecast: ReviewForecastDay[] = Array.from({ length: 7 }, (_, i) => ({
+    dayOffset: i + 1,
+    count: 0,
+  }));
+  let dueNow = 0;
+  let overdue = 0;
+  for (const id of Object.keys(progress)) {
+    const p = progress[id];
+    const dueAt = Date.parse(p?.dueAt ?? "");
+    if (!Number.isFinite(dueAt)) continue;
+    if (dueAt <= now) {
+      dueNow += 1;
+      if (dueAt <= now - DAY_MS) overdue += 1;
+      continue;
+    }
+    const dayOffset = Math.ceil((dueAt - now) / DAY_MS);
+    if (dayOffset <= 7) forecast[dayOffset - 1].count += 1;
+  }
+  return { dueNow, overdue, dueToday: dueNow - overdue, forecast };
+}
+
 export function selectQuestions(
   questions: Question[],
   topics: Topic[],

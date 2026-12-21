@@ -20,8 +20,9 @@ import { Button } from "../../shared/ui/Button";
 import { Empty } from "../../shared/ui/Empty";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { QuestionRow } from "./components/QuestionRow";
+import { ReviewQueue } from "./components/ReviewQueue";
 import { TopicCard } from "./components/TopicCard";
-import { selectQuestions } from "./model";
+import { computeReviewStats, selectQuestions } from "./model";
 
 export function Library({ mode }: { mode?: "saved" | "review" }) {
   const { data } = useWorkspace();
@@ -35,12 +36,14 @@ export function Library({ mode }: { mode?: "saved" | "review" }) {
     status = params.get("status") || "",
     view = params.get("view");
   const selected = data.topics.find((t) => t.id === topic);
+  const now = Date.now();
+  const stats = computeReviewStats(data.progress, now);
   const questions = selectQuestions(
     data.questions,
     data.topics,
     data.progress,
     { topic, difficulty, format, search, status, mode },
-    Date.now(),
+    now,
   );
   const pages = Math.max(1, Math.ceil(questions.length / 12));
   const safePage = Math.min(page, pages);
@@ -96,6 +99,7 @@ export function Library({ mode }: { mode?: "saved" | "review" }) {
           Practice {selected ? "this topic" : "a session"}
         </Button>
       </div>
+      {mode === "review" && <ReviewQueue stats={stats} />}
       {!mode && (
         <div className="library-tabs">
           <button
