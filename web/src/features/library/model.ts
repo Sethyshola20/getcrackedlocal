@@ -1,5 +1,5 @@
 import type { Question, Topic } from "../../entities/curriculum/model";
-import type { Progress } from "../../entities/learning/model";
+import { MASTERY_SCORE, type Progress } from "../../entities/learning/model.ts";
 export type QuestionFilters = {
   topic?: string;
   difficulty?: string;
@@ -79,6 +79,6 @@ export function selectQuestions(
       return false;
     if (filters.status === "new" && p?.attempts) return false;
     if (filters.status === "practiced" && !p?.attempts) return false;
-    return filters.status !== "mastered" || (p?.bestScore || 0) >= 80;
+    return filters.status !== "mastered" || (p?.bestScore || 0) >= MASTERY_SCORE;
   });
 }

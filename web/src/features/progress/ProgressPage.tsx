@@ -12,7 +12,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { TopicMark } from "../../entities/curriculum/TopicMark";
 import { formats } from "../../entities/curriculum/labels";
-import type { Attempt } from "../../entities/learning/model";
+import { MASTERY_SCORE, type Attempt } from "../../entities/learning/model.ts";
 import { color, cx } from "../../shared/lib/styles";
 import { useOverlays } from "../../shared/state/OverlayProvider";
 import { Button } from "../../shared/ui/Button";
@@ -120,7 +120,7 @@ export function ProgressPage() {
               {data.topics.map((t) => {
                 const qs = data.questions.filter((q) => q.topic === t.id),
                   done = qs.filter(
-                    (q) => (data.progress[q.id]?.bestScore || 0) >= 80,
+                    (q) => (data.progress[q.id]?.bestScore || 0) >= MASTERY_SCORE,
                   ).length;
                 return (
                   <Link

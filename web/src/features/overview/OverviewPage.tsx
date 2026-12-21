@@ -11,7 +11,9 @@ import {
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import type { Question } from "../../entities/curriculum/model";
+import { TopicMark } from "../../entities/curriculum/TopicMark";
 import { useOverlays } from "../../shared/state/OverlayProvider";
+import { color } from "../../shared/lib/styles";
 import { Button } from "../../shared/ui/Button";
 import { SectionHeading } from "../../shared/ui/SectionHeading";
 import { Stat } from "../../shared/ui/Stat";
@@ -19,6 +21,7 @@ import { QuestionRow } from "../library/components/QuestionRow";
 import { TopicCard } from "../library/components/TopicCard";
 import { PathCard } from "../paths/PathCard";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
+import { focusSuggestion, topicMastery } from "./knowledge";
 import { StackIllustration } from "./StackIllustration";
 
 export function Overview() {
@@ -26,6 +29,8 @@ export function Overview() {
   const { session, auth } = useOverlays();
   const completed = data.stats.mastered;
   const navigate = useNavigate();
+  const topicStats = topicMastery(data.questions, data.progress, data.topics);
+  const focus = focusSuggestion(topicStats);
   const recommendations = [
     data.questions.find((q) => q.id === "rust-publication"),
     data.questions.find((q) => q.id === "architecture-pointer-chase"),
@@ -136,6 +141,86 @@ export function Overview() {
           }
         />
       </div>
+      {data.questions.length > 0 && (
+        <section style={{ marginTop: 30 }}>
+          <SectionHeading
+            title="Your knowledge map"
+            description="Mastery means a best score of at least 80%."
+          />
+          <div style={{ display: "grid", gap: 11 }}>
+            {data.topics.map((topic, i) => {
+              const stat = topicStats[i];
+              return (
+                <div
+                  key={topic.id}
+                  style={{
+                    ...color(topic.color),
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 13,
+                  }}
+                >
+                  <TopicMark topic={topic} small />
+                  <span
+                    style={{
+                      width: 150,
+                      minWidth: 150,
+                      fontSize: 10,
+                      fontWeight: 450,
+                      color: "var(--text-2)",
+                    }}
+                  >
+                    {topic.name}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      flex: 1,
+                      height: 3,
+                      borderRadius: 3,
+                      background: "var(--panel2)",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <span
+                      style={{
+                        display: "block",
+                        height: "100%",
+                        width: `${stat.masteryPct}%`,
+                        background: "var(--accent)",
+                      }}
+                    />
+                  </span>
+                  <span
+                    style={{
+                      minWidth: 38,
+                      textAlign: "right",
+                      fontFamily: "var(--mono)",
+                      fontSize: 11,
+                      color: "var(--accent)",
+                    }}
+                  >
+                    {stat.masteryPct}%
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+          {data.user && focus && (
+            <p style={{ marginTop: 16, fontSize: 10, color: "var(--muted)" }}>
+              Focus next:{" "}
+              <Link
+                to={"/questions?topic=" + focus.id}
+                style={{ color: "var(--text)" }}
+              >
+                {focus.name}
+              </Link>
+              {" — "}
+              {focus.reason}
+            </p>
+          )}
+        </section>
+      )}
       <div className="overview-columns">
         <section className="continue-section">
           <SectionHeading

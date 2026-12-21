@@ -1,5 +1,9 @@
 import type { Reference } from "../curriculum/model";
 
+// Mastery = a best score of at least this value. One definition for the
+// library filter, the progress page and the knowledge map.
+export const MASTERY_SCORE = 80;
+
 export type Progress = {
   questionId: string;
   attempts: number;
