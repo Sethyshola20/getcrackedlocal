@@ -8,3 +8,6 @@ bin/
 *.tsbuildinfo
 .idea/
 .skywalker/
+.gocache/
+.gopath/
+web/.npm-cache/
