@@ -283,6 +283,9 @@ export function CodeWorkspace({
           tabRefs.current[nextFile]?.focus();
         }}
       >
+        {/* Single-panel tabs pattern: both tabs control the ONE rendered
+            tabpanel, whose id follows the active file — so each tab's
+            aria-controls must be derived, never hardcoded. */}
         <button
           type="button"
           role="tab"
@@ -290,7 +293,7 @@ export function CodeWorkspace({
           ref={(el) => {
             tabRefs.current.source = el;
           }}
-          aria-controls="source-panel"
+          aria-controls={file + "-panel"}
           aria-selected={file === "source"}
           tabIndex={file === "source" ? 0 : -1}
           onClick={() => setFile("source")}
@@ -304,7 +307,7 @@ export function CodeWorkspace({
           ref={(el) => {
             tabRefs.current.tests = el;
           }}
-          aria-controls="tests-panel"
+          aria-controls={file + "-panel"}
           aria-selected={file === "tests"}
           tabIndex={file === "tests" ? 0 : -1}
           onClick={() => setFile("tests")}
