@@ -6,6 +6,7 @@ import { Bookmark } from "lucide-react";
 import { cx } from "../../shared/lib/styles";
 
 import Markdown from "react-markdown";
+import { Link } from "react-router-dom";
 
 import { Check } from "lucide-react";
 
@@ -18,6 +19,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
+
+import { lessonUrl } from "../courses/links";
+import { lessonFor, lessonIndex } from "./lessonFor";
 
 import type { QuestionWorkspace } from "./useQuestionWorkspace";
 type Props = Pick<
@@ -61,6 +65,10 @@ export function QuestionFeedback(props: Props) {
     retry,
   } = props;
   if (!q || !feedback) return null;
+  // Same reverse map the question page's meta row uses (features/practice/
+  // lessonFor.ts): after a failed assessment, the panel points back at the
+  // lesson that teaches this question. Absent when no lesson references it.
+  const lesson = lessonFor(lessonIndex(data.courses), q.id);
   return (
     <section className="feedback-panel">
       <div
@@ -189,6 +197,29 @@ export function QuestionFeedback(props: Props) {
           <p>{feedback.followUp}</p>
         </div>
       </div>
+      {assessed && feedback.score < 80 && lesson && (
+        /* Quiet second action, shown only after a FAILED assessment and only
+           when a lesson exists. Plain navigation (same-tab Link); the
+           follow-up above is left untouched. Inline styles + tokens: this
+           row is a one-off inside the allowlisted file. */
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 9,
+            padding: "13px 20px",
+            borderBottom: "1px solid var(--border)",
+          }}
+        >
+          <BookOpen size={14} style={{ color: "var(--dim)", flexShrink: 0 }} />
+          <Link
+            to={lessonUrl(lesson.courseId, lesson.lessonId)}
+            style={{ fontSize: 10, color: "var(--accent)", lineHeight: 1.7 }}
+          >
+            Revisit the lesson: {lesson.lessonTitle}
+          </Link>
+        </div>
+      )}
       <div className="references">
         <h3>Go to the source</h3>
         {feedback.references.map((r) => (

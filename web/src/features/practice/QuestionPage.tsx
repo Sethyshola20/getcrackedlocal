@@ -13,15 +13,17 @@ import {
   Search,
 } from "lucide-react";
 import Markdown from "react-markdown";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Difficulty } from "../../entities/curriculum/Difficulty";
 import { formats } from "../../entities/curriculum/labels";
 import { formatIcon } from "../../entities/curriculum/presentation";
+import { lessonUrl } from "../courses/links";
 import { cx } from "../../shared/lib/styles";
 import { useOverlays } from "../../shared/state/OverlayProvider";
 import { CodeBlock } from "../../shared/ui/CodeBlock";
 import { Empty } from "../../shared/ui/Empty";
+import { lessonFor, lessonIndex } from "./lessonFor";
 import { NotesPanel } from "./NotesPanel";
 
 import { levels } from "../../entities/curriculum/labels";
@@ -129,6 +131,14 @@ export function QuestionPage() {
     prev,
     prevID,
   ]);
+  // Where this question is taught, resolved from the client-side catalog
+  // (Lesson.questionIds reach the client; lesson bodies deliberately do not).
+  // Undefined when no lesson references the question: the meta row below is
+  // hidden entirely rather than rendered as an empty shell.
+  const lesson = useMemo(
+    () => lessonFor(lessonIndex(data.courses), q?.id ?? ""),
+    [data.courses, q?.id],
+  );
   if (!q)
     return error ? (
       <Empty
@@ -195,6 +205,33 @@ export function QuestionPage() {
               {formats[q.format]}
             </span>
           </div>
+          {lesson && (
+            /* Navigation, never an action: same-tab Link, the answer flow
+               above is untouched. Inline styles + design tokens only — this
+               row is a one-off eyebrow, mirroring the shortcuts hint below. */
+            <Link
+              to={lessonUrl(lesson.courseId, lesson.lessonId)}
+              style={{
+                display: "inline-flex",
+                alignItems: "baseline",
+                flexWrap: "wrap",
+                columnGap: 7,
+                marginTop: 10,
+                fontSize: 9,
+                lineHeight: 1.7,
+                fontWeight: 500,
+                color: "var(--accent)",
+              }}
+            >
+              <span style={{ color: "var(--dim)", letterSpacing: "0.7px" }}>
+                TAUGHT IN
+              </span>
+              <span>
+                {lesson.courseTitle} <span aria-hidden="true">→</span>{" "}
+                {lesson.lessonTitle}
+              </span>
+            </Link>
+          )}
           <h1>{q.title}</h1>
           <div className="question-submeta">
             <Difficulty value={q.difficulty} />
