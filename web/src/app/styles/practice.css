@@ -307,6 +307,14 @@
 .scratchpad:focus {
   background: var(--panel);
 }
+/* The rules above strip the outline and the border (border: 0), leaving
+   keyboard focus invisible on the answer and scratchpad fields. Restore a
+   keyboard-only indicator; :focus-visible skips mouse clicks. */
+.text-answer textarea:focus-visible,
+.scratchpad:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: -4px;
+}
 .code-answer textarea {
   font-family: var(--mono);
   font-size: 10px;

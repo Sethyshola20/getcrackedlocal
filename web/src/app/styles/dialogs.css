@@ -164,6 +164,13 @@
   min-width: 0;
   outline: none;
 }
+/* outline: none above removes the only focus indicator on the borderless
+   search field; bring it back for keyboard users (:focus-visible keeps
+   mouse clicks indicator-free). Fits inside the 22px container padding. */
+.global-search input:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 4px;
+}
 .global-search kbd {
   border: 1px solid var(--border-strong);
   border-radius: 3px;

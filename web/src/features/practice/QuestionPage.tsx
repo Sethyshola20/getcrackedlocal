@@ -26,7 +26,7 @@ import { NotesPanel } from "./NotesPanel";
 
 import { levels } from "../../entities/curriculum/labels";
 
-import { applyChoiceSelection } from "./model";
+import { applyChoiceSelection, feedbackAnnouncement } from "./model";
 import { isTypingContext, resolveShortcut } from "./keyboard";
 
 import { useQuestionWorkspace } from "./useQuestionWorkspace";
@@ -227,6 +227,12 @@ export function QuestionPage() {
             {q.tags.map((t) => (
               <span key={t}>{t}</span>
             ))}
+          </div>
+          {/* Always mounted so screen readers announce changes to it, not
+              its appearance: submit and self-assessment currently render
+              only visible text, which assistive tech never reads aloud. */}
+          <div className="sr-only" role="status" aria-live="polite">
+            {feedbackAnnouncement(feedback, assessed)}
           </div>
           <div className="hint-box">
             <button

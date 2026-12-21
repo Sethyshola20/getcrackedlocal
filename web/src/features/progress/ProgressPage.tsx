@@ -201,7 +201,7 @@ export function ProgressPage() {
         </>
       )}
       {open && (
-        <Modal close={() => setOpen(null)} className="attempt-modal">
+        <Modal close={() => setOpen(null)} className="attempt-modal" label="Attempt details">
           <div className="eyebrow">A PREVIOUS ATTEMPT</div>
           <h2>{open.title}</h2>
           <p className="attempt-date">

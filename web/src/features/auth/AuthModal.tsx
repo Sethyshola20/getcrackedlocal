@@ -48,7 +48,7 @@ export function AuthModal({ close }: { close: () => void }) {
     }
   }
   return (
-    <Modal close={close} className="auth-modal">
+    <Modal close={close} className="auth-modal" label="Sign in or create an account">
       <Logo />
       <div className="auth-graphic">
         <Layers3 size={38} strokeWidth={1} />

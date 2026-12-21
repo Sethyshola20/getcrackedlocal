@@ -26,7 +26,7 @@ export function SearchModal({ close }: { close: () => void }) {
     )
     .slice(0, 7);
   return (
-    <Modal close={close} className="search-modal">
+    <Modal close={close} className="search-modal" label="Search the library">
       <div className="global-search">
         <Search size={20} />
         <input

@@ -63,7 +63,11 @@ export function SessionModal({
     navigate("/questions/" + ids[0] + "?session=1");
   }
   return (
-    <Modal close={close} className="session-modal">
+    <Modal
+      close={close}
+      className="session-modal"
+      label="Start a practice session"
+    >
       <span className="session-modal-icon">
         <Play size={25} />
       </span>

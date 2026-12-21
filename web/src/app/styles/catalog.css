@@ -95,6 +95,10 @@
   height: 38px;
   min-width: 0;
 }
+.filter-search input:focus-visible {
+  outline: 2px solid var(--highlight) !important;
+  outline-offset: -4px;
+}
 .filter-search input::placeholder {
   color: var(--dim);
 }
@@ -150,6 +154,10 @@
   border: 0;
   outline: 0;
   max-width: 150px;
+}
+.results-bar select:focus-visible {
+  outline: 2px solid var(--highlight);
+  outline-offset: 2px;
 }
 .results-bar button {
   font-size: 8px;
