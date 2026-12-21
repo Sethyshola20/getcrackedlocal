@@ -9,12 +9,14 @@ import { Empty } from "../../shared/ui/Empty";
 import { Stat } from "../../shared/ui/Stat";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { historyApi } from "./api";
+import { RhythmCard } from "./RhythmCard";
 import {
   filterAttempts,
   groupAttemptsByDay,
   mergeAttemptPages,
   summarizeAttempts,
 } from "./model";
+import { elapsedLabel } from "./rhythm";
 
 const PREVIEW_ROWS = 8;
 const DAYS_STEP = 14;
@@ -27,17 +29,6 @@ const timeOfDay = (createdAt: string) => {
   const hh = String(date.getHours()).padStart(2, "0");
   const mm = String(date.getMinutes()).padStart(2, "0");
   return `${hh}:${mm}`;
-};
-
-const elapsedLabel = (seconds: number) => {
-  const minutes = Math.floor(seconds / 60);
-  if (minutes >= 60) {
-    const hours = Math.floor(minutes / 60);
-    return `${hours}h ${String(minutes % 60).padStart(2, "0")}m`;
-  }
-  return minutes
-    ? `${minutes}m ${String(seconds % 60).padStart(2, "0")}s`
-    : `${seconds}s`;
 };
 
 const chipStyle = (score: number): CSSProperties => ({
@@ -103,6 +94,12 @@ export function HistoryPage() {
   const topicOptions = data.topics.filter((t) => touchedTopics.has(t.id));
 
   const summary = summarizeAttempts(attempts);
+  // questionId → format for the rhythm card, built from the workspace
+  // snapshot the page already holds; no extra fetch.
+  const formatById = useMemo(
+    () => Object.fromEntries(data.questions.map((q) => [q.id, q.format])),
+    [data.questions],
+  );
   const filtered = filterAttempts(attempts, {
     topic: topic || undefined,
     ...BANDS[band],
@@ -192,6 +189,7 @@ export function HistoryPage() {
           }
         />
       </div>
+      <RhythmCard attempts={attempts} questionFormatById={formatById} />
       <div
         style={{
           display: "flex",
