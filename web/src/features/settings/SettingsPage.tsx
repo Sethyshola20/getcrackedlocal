@@ -58,6 +58,9 @@ export function SettingsPage() {
   } | null>(null),
     [restoreBusy, setRestoreBusy] = useState(false),
     [restoreError, setRestoreError] = useState("");
+  // Deck scope only rewrites the Anki download link's query string; the
+  // server stays the authority on whether the topic exists.
+  const [deckTopic, setDeckTopic] = useState("");
   const restoreInput = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   function pickTheme(next: Theme) {
@@ -306,7 +309,29 @@ export function SettingsPage() {
                 Question fronts and backs for import into Anki or any
                 spaced-repetition app. Answer history is not included.
               </p>
-              <a className="button secondary" href="/api/export/anki.csv" download>
+              <label>
+                Deck scope
+                <select
+                  value={deckTopic}
+                  onChange={(e) => setDeckTopic(e.target.value)}
+                >
+                  <option value="">All topics</option>
+                  {data.topics.map((topic) => (
+                    <option value={topic.id} key={topic.id}>
+                      {topic.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <a
+                className="button secondary"
+                href={
+                  deckTopic
+                    ? `/api/export/anki.csv?topic=${encodeURIComponent(deckTopic)}`
+                    : "/api/export/anki.csv"
+                }
+                download
+              >
                 <ArrowDownToLine size={16} />
                 Download Anki deck (CSV)
               </a>

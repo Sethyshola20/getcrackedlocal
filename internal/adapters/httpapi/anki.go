@@ -4,15 +4,34 @@ import (
 	"encoding/csv"
 	"net/http"
 	"strings"
+
+	curriculum "understack/internal/curriculum/domain"
 )
 
 // The Anki deck is practice material, not history: one row per catalog
 // question, no learner state. RFC 4180 quoting is delegated to encoding/csv.
+// An optional ?topic=<id> scopes the deck to one topic; the filter runs on the
+// catalog collection this adapter already receives — the catalog holds each
+// question's topic, so no store or learner state is involved. Without the
+// parameter the whole bank streams, unchanged.
 func (s *Server) exportAnki(w http.ResponseWriter, r *http.Request) {
 	if _, ok := s.viewer(w, r, true); !ok {
 		return
 	}
 	questions := s.workspace.Deck()
+	if topic := r.URL.Query().Get("topic"); topic != "" {
+		scoped := make([]curriculum.Question, 0, len(questions))
+		for _, q := range questions {
+			if q.Topic == topic {
+				scoped = append(scoped, q)
+			}
+		}
+		if len(scoped) == 0 {
+			fail(w, 400, "That topic does not exist in the question catalog.")
+			return
+		}
+		questions = scoped
+	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="understack-anki.csv"`)
 	w.WriteHeader(http.StatusOK)

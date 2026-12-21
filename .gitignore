@@ -13,3 +13,4 @@ bin/
 web/.npm-cache/
 web/.browsers/
 .golangci-cache/
+.golangci-lint-cache/

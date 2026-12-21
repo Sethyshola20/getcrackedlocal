@@ -647,10 +647,15 @@
         "tags": [
           "Curriculum"
         ],
-        "description": "Content-Type text/csv; charset=utf-8 with Content-Disposition attachment; one row per catalog question, columns Front,Back,Tags; no learner state.",
+        "description": "Content-Type text/csv; charset=utf-8 with Content-Disposition attachment; one row per catalog question, columns Front,Back,Tags; no learner state. Without topic the deck holds every catalog question; with a known topic id only that topic's rows. An unknown topic id gives 400.",
         "security": [
           {
             "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/TopicDeckScope"
           }
         ],
         "responses": {
@@ -675,6 +680,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthorized"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           }
         }
       }
@@ -939,6 +947,15 @@
           "minimum": 1,
           "maximum": 200,
           "default": 50
+        }
+      },
+      "TopicDeckScope": {
+        "name": "topic",
+        "in": "query",
+        "required": false,
+        "description": "Scope the deck to one topic id (e.g. rust). Absent or empty means the whole bank; an unknown id gives 400.",
+        "schema": {
+          "type": "string"
         }
       }
     },
