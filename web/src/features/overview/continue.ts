@@ -11,10 +11,14 @@ export type ContinueTarget = {
 
 // ORDER CONTRACT: `attempts` is the bootstrap window, most-recent-first
 // (web/src/features/workspace/model.ts:19-22 — the server's window with
-// `attemptsHasMore` declared separately). Older attempts may be truncated
-// from the window, never newer ones, so attempts[0] is the true most
-// recent attempt whether or not attemptsHasMore is set. This function
-// never re-orders and never looks past index 0.
+// `attemptsHasMore` declared separately; the id↔recency invariant is
+// restored by the chronological re-insert in internal/learning/application/
+// import.go, pinned by TestImportRestoresAttemptsInChronologicalOrder).
+// Older attempts may be truncated from the window, never newer ones, so
+// attempts[0] is the true most recent attempt whether or not
+// attemptsHasMore is set. This function never re-orders and never looks
+// past index 0. The session queue is read at render time; the overview
+// remounts on return, so the queue is fresh at that moment.
 //
 // SESSION CONTRACT: an Attempt carries no session flag, so "the last
 // attempt was made inside a session" is not derivable from the bootstrap.

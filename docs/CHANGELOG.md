@@ -4,6 +4,13 @@ All notable changes to Understack are documented in this file. The format follow
 
 ## [Unreleased]
 
+### Wave 13 — The returning learner's loop, closed (2026-12-21)
+
+- **Added** The overview greets a returning learner with a "Continue where you left off" bar: the question you last practiced, linked plain or back into your live session — and never a dead link if the question has left the bank (`web/src/features/overview/continue.ts`).
+- **Added** Mastery milestones that only speak when the data backs them: a rung surfaces while it is fresh (less than 20% of the gap to the next rung traveled) and a fully cleared topic is marked in the knowledge map. A fresh learner with scattered practice sees no celebration at all rather than a thin-data one (`web/src/features/overview/milestones.ts`).
+- **Fixed** Restoring an exported file no longer inverts your history: imports re-insert attempts in chronological order, so the fresh ids keep matching attempt time and "continue where you left off" really continues where you left off (`internal/learning/application/import.go`).
+- **Engineering** This changelog — one curated entry per platform wave, with the architecture decisions linked where they matter.
+
 ### Wave 12 — Your practice rhythm, proven at phone width (2026-12-21)
 
 - **Added** The history page gains a "Your practice rhythm" card: the hour you get the most out of, your strongest format, and your median answer time. An hour bucket needs at least 5 graded attempts before the card will speak about it — scattered practice renders no card at all rather than a thin-data guess (`web/src/features/history/rhythm.ts`).
