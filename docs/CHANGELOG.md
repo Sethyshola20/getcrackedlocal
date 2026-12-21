@@ -4,6 +4,11 @@ All notable changes to Understack are documented in this file. The format follow
 
 ## [Unreleased]
 
+### Wave 15 — The learn-first loop, and decks that fit (2026-12-21)
+
+- **Added** Every question now says where it is taught: a "Taught in" line on the question page links straight to its lesson (360/360 questions have one; 12 live in two lessons and link the first). A failed assessment adds a quiet "Revisit the lesson" action next to the follow-up (`web/src/features/practice/lessonFor.ts`).
+- **Added** Anki decks can be scoped to one topic: `GET /api/export/anki.csv?topic=…` (unknown topic → 400; no param → the same full deck as before, byte for byte), with a "Deck scope" select on the settings page (`internal/adapters/httpapi/anki.go`).
+
 ### Wave 14 — Search reaches the curriculum (2026-12-21)
 
 - **Added** Lessons are now a search tier: the modal searches lesson titles and summaries (bodies are deliberately not in the bootstrap payload) and deep-links straight into the lesson. The count label says "N QUESTION MATCHES" because it still counts only questions (`web/src/features/search/model.ts`).
