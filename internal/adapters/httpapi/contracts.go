@@ -25,6 +25,7 @@ type Practice interface {
 	Reflect(context.Context, learning.LearnerID, learning.AttemptID, []bool, learning.Pace) (learning.Score, error)
 	Bookmark(context.Context, learning.LearnerID, string, bool) error
 	Attempt(context.Context, learning.LearnerID, learning.AttemptID) (learning.Attempt, learningapp.Result, error)
+	AttemptHistory(context.Context, learning.LearnerID, learningapp.AttemptPage) (learningapp.AttemptHistory, error)
 	CompleteLesson(context.Context, learning.LearnerID, string, bool) error
 	SaveNote(context.Context, learning.LearnerID, string, string) (learning.Note, error)
 	ClearNote(context.Context, learning.LearnerID, string) error

@@ -112,3 +112,24 @@ export function filterAttempts(
     })
     .map((entry) => entry.attempt);
 }
+
+/** Appends a fetched history page to the attempts already on screen,
+ * dropping rows whose id is already in seenIds. A retried load, a double
+ * click, or a page that overlaps a refreshed bootstrap window therefore
+ * cannot duplicate or reorder a row: existing rows keep their order and
+ * new rows are appended at the end (the API pages newest-first). Neither
+ * input is mutated, so the shared workspace snapshot stays pristine. */
+export function mergeAttemptPages(
+  existing: Attempt[],
+  incoming: Attempt[],
+  seenIds: Set<number>,
+): Attempt[] {
+  const merged = [...existing];
+  const seen = new Set(seenIds);
+  for (const attempt of incoming) {
+    if (seen.has(attempt.id)) continue;
+    seen.add(attempt.id);
+    merged.push(attempt);
+  }
+  return merged;
+}

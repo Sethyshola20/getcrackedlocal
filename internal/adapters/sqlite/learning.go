@@ -39,8 +39,16 @@ func scanAttempt(row scanner) (domain.Attempt, error) {
 func (r *LearningRepository) Attempt(ctx context.Context, user domain.LearnerID, id domain.AttemptID) (domain.Attempt, error) {
 	return scanAttempt(r.db.QueryRowContext(ctx, "SELECT "+attemptColumns+attemptJoin+"WHERE a.id=? AND a.user_id=?", id, user))
 }
-func (r *LearningRepository) Attempts(ctx context.Context, user domain.LearnerID, limit int) ([]domain.Attempt, error) {
-	rows, err := r.db.QueryContext(ctx, "SELECT "+attemptColumns+attemptJoin+"WHERE a.user_id=? ORDER BY a.id DESC LIMIT ?", user, limit)
+func (r *LearningRepository) Attempts(ctx context.Context, user domain.LearnerID, page app.AttemptPage) ([]domain.Attempt, error) {
+	query := "SELECT " + attemptColumns + attemptJoin + "WHERE a.user_id=?"
+	args := []any{user}
+	if page.Before != 0 {
+		query += " AND a.id<?"
+		args = append(args, page.Before)
+	}
+	query += " ORDER BY a.id DESC LIMIT ?"
+	args = append(args, page.Limit)
+	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

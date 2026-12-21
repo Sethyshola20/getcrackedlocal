@@ -17,6 +17,9 @@ export type Bootstrap = {
   progress: Record<string, Progress>;
   notes: Record<string, Note>;
   attempts: Attempt[];
+  // Server-declared truth about whether older attempts exist beyond the
+  // bootstrap window; the client never infers it from a count.
+  attemptsHasMore: boolean;
   activity: { date: string; count: number }[];
   stats: {
     mastered: number;

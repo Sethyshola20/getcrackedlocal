@@ -1,21 +1,26 @@
 import { ChevronDown, History, Target, Trophy } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
+import type { Attempt } from "../../entities/learning/model";
 import { useOverlays } from "../../shared/state/OverlayProvider";
 import { Button } from "../../shared/ui/Button";
 import { Empty } from "../../shared/ui/Empty";
 import { Stat } from "../../shared/ui/Stat";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
+import { historyApi } from "./api";
 import {
   filterAttempts,
   groupAttemptsByDay,
+  mergeAttemptPages,
   summarizeAttempts,
 } from "./model";
 
 const PREVIEW_ROWS = 8;
 const DAYS_STEP = 14;
 const PASS_MARK = 60;
+// The bootstrap window the server caps the snapshot at; once the page holds
+// this many attempts there may be older ones to page in from /api/attempts.
 
 const timeOfDay = (createdAt: string) => {
   const date = new Date(createdAt);
@@ -60,8 +65,8 @@ const PageHeading = () => (
       <div className="eyebrow">YOUR PRACTICE RECORD</div>
       <h1>Where your time went.</h1>
       <p>
-        Your most recent attempts, grouped by day. A record worth studying is
-        one you can actually browse.
+        Your most recent attempts, grouped by day, with older ones a click
+        away. The summary covers the attempts loaded on this page.
       </p>
     </div>
   </div>
@@ -74,8 +79,25 @@ export function HistoryPage() {
   const [band, setBand] = useState<keyof typeof BANDS>("all");
   const [visibleDays, setVisibleDays] = useState(DAYS_STEP);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  // Older pages fetched from /api/attempts live here, never in the shared
+  // bootstrap snapshot: filters and stats below read the merged local list,
+  // and a workspace refresh rewrites the bootstrap window without a fight.
+  const [older, setOlder] = useState<Attempt[]>([]);
+  const [historyCursor, setHistoryCursor] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [olderError, setOlderError] = useState("");
 
-  const attempts = data.attempts;
+  const bootstrapIds = useMemo(
+    () => new Set(data.attempts.map((a) => a.id)),
+    [data.attempts],
+  );
+  const attempts = useMemo(
+    () => mergeAttemptPages(data.attempts, older, bootstrapIds),
+    [data.attempts, older, bootstrapIds],
+  );
+  const canLoadOlder =
+    data.user !== null && data.attemptsHasMore && hasMore;
   const topicsById = new Map(data.topics.map((t) => [t.id, t]));
   const touchedTopics = new Set(attempts.map((a) => a.topic));
   const topicOptions = data.topics.filter((t) => touchedTopics.has(t.id));
@@ -109,6 +131,34 @@ export function HistoryPage() {
       return next;
     });
 
+  const loadOlder = () => {
+    const cursor = historyCursor ?? String(attempts[attempts.length - 1]?.id ?? "");
+    if (!cursor) return;
+    setLoadingOlder(true);
+    setOlderError("");
+    historyApi
+      .load(cursor)
+      .then((page) => {
+        // Append locally: the shared workspace snapshot stays pristine, and
+        // the page-level merge against the bootstrap ids keeps the list
+        // honest when a refresh shifts the snapshot window underneath us.
+        setOlder((current) =>
+          mergeAttemptPages(current, page.attempts, bootstrapIds),
+        );
+        setHistoryCursor(page.nextCursor);
+        setHasMore(page.hasMore);
+        setVisibleDays((v) => v + DAYS_STEP);
+      })
+      .catch((error: unknown) => {
+        setOlderError(
+          error instanceof Error
+            ? error.message
+            : "Could not load older attempts. Try again.",
+        );
+      })
+      .finally(() => setLoadingOlder(false));
+  };
+
   return (
     <>
       <PageHeading />
@@ -118,8 +168,8 @@ export function HistoryPage() {
           value={String(attempts.length)}
           icon={History}
           sub={
-            attempts.length >= 50
-              ? "Your 50 most recent attempts."
+            canLoadOlder
+              ? `Loaded ${attempts.length} — older attempts still to page in.`
               : `${summary.topicsTouched} topic${summary.topicsTouched === 1 ? "" : "s"} touched`
           }
         />
@@ -128,7 +178,7 @@ export function HistoryPage() {
           value={String(summary.average)}
           suffix="%"
           icon={Target}
-          sub="Across everything you have practiced."
+          sub="Across the attempts loaded on this page."
         />
         <Stat
           label="Best score"
@@ -313,6 +363,31 @@ export function HistoryPage() {
                 onClick={() => setVisibleDays((v) => v + DAYS_STEP)}
               >
                 Show older
+              </Button>
+            </div>
+          )}
+          {canLoadOlder && (
+            <div style={{ margin: "16px 0", textAlign: "center" }}>
+              {olderError && (
+                <p
+                  role="alert"
+                  style={{
+                    color: "var(--muted)",
+                    fontSize: 12,
+                    margin: "0 0 10px",
+                  }}
+                >
+                  {olderError}
+                </p>
+              )}
+              <Button
+                secondary
+                disabled={loadingOlder}
+                onClick={loadOlder}
+              >
+                {loadingOlder
+                  ? "Loading older attempts…"
+                  : "Load older attempts"}
               </Button>
             </div>
           )}

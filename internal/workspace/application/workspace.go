@@ -13,17 +13,20 @@ import (
 )
 
 type Snapshot struct {
-	User       *identity.Account
-	Topics     []curriculum.Topic
-	Questions  []curriculum.Question
-	Paths      []curriculum.Path
-	Courses    []curriculum.Course
-	Progress   []domain.Progress
-	Attempts   []domain.Attempt
-	Activity   []domain.Activity
-	Statistics domain.Statistics
-	Lessons    []domain.LessonProgress
-	Notes      []domain.Note
+	User      *identity.Account
+	Topics    []curriculum.Topic
+	Questions []curriculum.Question
+	Paths     []curriculum.Path
+	Courses   []curriculum.Course
+	Progress  []domain.Progress
+	Attempts  []domain.Attempt
+	// AttemptsHasMore reports whether older attempts exist beyond the
+	// bootstrap window, so the client never infers it from a count.
+	AttemptsHasMore bool
+	Activity        []domain.Activity
+	Statistics      domain.Statistics
+	Lessons         []domain.LessonProgress
+	Notes           []domain.Note
 }
 type Export struct {
 	User       identity.Account
@@ -52,9 +55,17 @@ func (s *Service) Dashboard(ctx context.Context, user *identity.Account) (Snapsh
 	if snapshot.Progress, err = s.reader.Progress(ctx, id); err != nil {
 		return snapshot, err
 	}
-	if snapshot.Attempts, err = s.reader.Attempts(ctx, id, 50); err != nil {
+	// Over-fetch by one so the snapshot can declare honestly whether older
+	// attempts exist; the extra row never leaves this function.
+	page, err := s.reader.Attempts(ctx, id, learning.AttemptPage{Limit: 51})
+	if err != nil {
 		return snapshot, err
 	}
+	if len(page) > 50 {
+		snapshot.AttemptsHasMore = true
+		page = page[:50]
+	}
+	snapshot.Attempts = page
 	if snapshot.Lessons, err = s.reader.Lessons(ctx, id); err != nil {
 		return snapshot, err
 	}
@@ -80,7 +91,7 @@ func (s *Service) Export(ctx context.Context, user identity.Account) (Export, er
 	if result.Progress, err = s.reader.Progress(ctx, id); err != nil {
 		return result, err
 	}
-	if result.Attempts, err = s.reader.Attempts(ctx, id, 1000000); err != nil {
+	if result.Attempts, err = s.reader.Attempts(ctx, id, learning.AttemptPage{Limit: 1000000}); err != nil {
 		return result, err
 	}
 	result.Lessons, err = s.reader.Lessons(ctx, id)

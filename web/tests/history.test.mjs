@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   filterAttempts,
   groupAttemptsByDay,
+  mergeAttemptPages,
   summarizeAttempts,
 } from "../src/features/history/model.ts";
 
@@ -164,4 +165,48 @@ test("topic and score band combine with AND", () => {
     filtered.map((a) => a.id),
     [1],
   );
+});
+
+test("mergeAttemptPages appends an older page after the loaded window", () => {
+  const bootstrap = [attempt(50, at(0, 9, 0), "go", 70), attempt(49, at(-1, 9, 0), "rust", 60)];
+  const olderPage = [attempt(48, at(-2, 9, 0), "os", 60), attempt(47, at(-3, 9, 0), "go", 80)];
+  const merged = mergeAttemptPages(bootstrap, olderPage, new Set([50, 49]));
+  assert.deepEqual(
+    merged.map((a) => a.id),
+    [50, 49, 48, 47],
+  );
+});
+
+test("mergeAttemptPages drops rows the bootstrap window already covers", () => {
+  // A refresh shifts the 50-attempt snapshot window over rows a previous
+  // page had already appended; the overlap must not duplicate.
+  const bootstrap = [attempt(55, at(0, 9, 0), "go", 70), attempt(54, at(-1, 9, 0), "rust", 60)];
+  const olderPage = [attempt(54, at(-1, 9, 0), "rust", 60), attempt(53, at(-2, 9, 0), "os", 55)];
+  const merged = mergeAttemptPages(bootstrap, olderPage, new Set([55, 54]));
+  assert.deepEqual(
+    merged.map((a) => a.id),
+    [55, 54, 53],
+  );
+});
+
+test("mergeAttemptPages keeps duplicates of one id from collapsing to one row", () => {
+  const merged = mergeAttemptPages(
+    [attempt(10, at(0, 9, 0), "go", 70)],
+    [attempt(10, at(0, 9, 0), "go", 70), attempt(9, at(-1, 9, 0), "os", 50), attempt(10, at(0, 9, 0), "go", 70)],
+    new Set([10]),
+  );
+  assert.deepEqual(
+    merged.map((a) => a.id),
+    [10, 9],
+  );
+});
+
+test("mergeAttemptPages mutates neither input", () => {
+  const bootstrap = [attempt(2, at(0, 9, 0), "go", 70)];
+  const olderPage = [attempt(1, at(-1, 9, 0), "os", 60)];
+  const seen = new Set([2]);
+  mergeAttemptPages(bootstrap, olderPage, seen);
+  assert.equal(bootstrap.length, 1);
+  assert.equal(olderPage.length, 1);
+  assert.deepEqual([...seen], [2]);
 });

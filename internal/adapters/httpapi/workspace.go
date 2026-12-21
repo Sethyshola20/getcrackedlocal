@@ -30,7 +30,7 @@ func (s *Server) bootstrap(w http.ResponseWriter, r *http.Request) {
 		courses = append(courses, courseView(course, false))
 	}
 	stats := snapshot.Statistics
-	write(w, 200, map[string]any{"user": userView(user), "topics": topicsView(snapshot.Topics), "questions": questions, "paths": pathsView(snapshot.Paths), "courses": courses, "lessonProgress": lessonsView(snapshot.Lessons), "notes": notesView(snapshot.Notes), "progress": progressView(snapshot.Progress), "attempts": attempts, "activity": activity, "stats": map[string]int{"mastered": stats.Mastered, "attempts": stats.Attempts, "streak": stats.Streak, "xp": stats.XP, "today": stats.Today, "due": stats.Due}})
+	write(w, 200, map[string]any{"user": userView(user), "topics": topicsView(snapshot.Topics), "questions": questions, "paths": pathsView(snapshot.Paths), "courses": courses, "lessonProgress": lessonsView(snapshot.Lessons), "notes": notesView(snapshot.Notes), "progress": progressView(snapshot.Progress), "attempts": attempts, "attemptsHasMore": snapshot.AttemptsHasMore, "activity": activity, "stats": map[string]int{"mastered": stats.Mastered, "attempts": stats.Attempts, "streak": stats.Streak, "xp": stats.XP, "today": stats.Today, "due": stats.Due}})
 }
 func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 	user, ok := s.viewer(w, r, true)
