@@ -1,6 +1,12 @@
 # CI mirrors the local gate battery exactly: gofmt, golangci-lint (config in
 # .golangci.yml), go test for the Go side; node test runner + tsc/vite build
 # for the web side. No additional gates, no secrets.
+#
+# Supply-chain hardening: every action is pinned to a full commit SHA, with
+# the release tag kept in the comment for readability. The SHAs below were
+# verified against the upstream repositories with `git ls-remote` on the
+# branch that introduced the pins (golangci-lint-action's tag is annotated,
+# so its pin uses the peeled commit, not the tag object).
 name: CI
 
 on:
@@ -17,9 +23,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
         with:
           go-version-file: go.mod
 
@@ -33,11 +39,12 @@ jobs:
           fi
 
       - name: golangci-lint
-        uses: golangci/golangci-lint-action@v6
+        uses: golangci/golangci-lint-action@55c2c1448f86e01eaae002a5a3a9624417608d84 # v6.5.2
         with:
           version: v2.13.2
           args: ./...
-          cache: false
+          # v6 caches the lint build cache by default (the skip-cache input
+          # would turn it off; same mechanism as the local GOLANGCI_LINT_CACHE).
 
       - name: go test
         run: go test -count=1 ./internal/... ./cmd/...
@@ -47,9 +54,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
