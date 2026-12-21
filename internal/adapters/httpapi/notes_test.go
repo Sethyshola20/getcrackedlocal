@@ -26,6 +26,44 @@ func bootstrapNotes(t *testing.T, a *fixture, cookie *http.Cookie) map[string]No
 	return snapshot.Notes
 }
 
+// exportNotes fetches a fresh export payload and decodes its notes map into a
+// new value; reusing one struct would merge stale map entries.
+func exportNotes(t *testing.T, a *fixture, cookie *http.Cookie) map[string]Note {
+	t.Helper()
+	w := request(t, a, "GET", "/api/export", nil, cookie)
+	if w.Code != 200 {
+		t.Fatalf("export: %d %s", w.Code, w.Body.String())
+	}
+	var payload struct {
+		Notes map[string]Note `json:"notes"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &payload); err != nil {
+		t.Fatal(err)
+	}
+	return payload.Notes
+}
+
+func TestExportIncludesPrivateNotesPerAccount(t *testing.T) {
+	a := testApp(t)
+	first := account(t, a, "exporter@example.test")
+	second := account(t, a, "second-exporter@example.test")
+
+	w := request(t, a, "PUT", "/api/questions/rust-borrow/note", map[string]string{"body": "The borrow must end before the mutation."}, first)
+	if w.Code != 200 {
+		t.Fatalf("save note: %d %s", w.Code, w.Body.String())
+	}
+
+	notes := exportNotes(t, a, first)
+	if len(notes) != 1 || notes["rust-borrow"].Body != "The borrow must end before the mutation." || notes["rust-borrow"].UpdatedAt == "" {
+		t.Fatalf("export missing the private note: %+v", notes)
+	}
+
+	// A second account's export never carries the first account's note.
+	if leaked := exportNotes(t, a, second); len(leaked) != 0 {
+		t.Fatalf("export leaked a note across accounts: %+v", leaked)
+	}
+}
+
 func TestPrivateNotesLifecycle(t *testing.T) {
 	a := testApp(t)
 	account(t, a, "notes@example.test")

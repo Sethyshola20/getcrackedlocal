@@ -30,6 +30,7 @@ type Export struct {
 	Progress   []domain.Progress
 	Attempts   []domain.Attempt
 	Lessons    []domain.LessonProgress
+	Notes      []domain.Note
 	ExportedAt time.Time
 }
 type Service struct {
@@ -83,5 +84,9 @@ func (s *Service) Export(ctx context.Context, user identity.Account) (Export, er
 		return result, err
 	}
 	result.Lessons, err = s.reader.Lessons(ctx, id)
+	if err != nil {
+		return result, err
+	}
+	result.Notes, err = s.reader.Notes(ctx, id)
 	return result, err
 }

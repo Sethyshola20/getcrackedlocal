@@ -48,5 +48,5 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 		attempts = append(attempts, attemptView(a, q))
 	}
 	w.Header().Set("Content-Disposition", `attachment; filename="understack-progress.json"`)
-	write(w, 200, map[string]any{"exportedAt": formatTime(result.ExportedAt), "user": userView(&result.User), "progress": progressView(result.Progress), "attempts": attempts, "lessonProgress": lessonsView(result.Lessons)})
+	write(w, 200, map[string]any{"exportedAt": formatTime(result.ExportedAt), "user": userView(&result.User), "progress": progressView(result.Progress), "attempts": attempts, "lessonProgress": lessonsView(result.Lessons), "notes": notesView(result.Notes)})
 }
