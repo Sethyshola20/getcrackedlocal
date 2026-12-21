@@ -1148,7 +1148,7 @@ svg {
   color: var(--dim);
   width: 14px;
 }
-.path-card h3 {
+.path-card h2 {
   font-size: 12px;
   font-weight: 500;
   letter-spacing: -0.25px;

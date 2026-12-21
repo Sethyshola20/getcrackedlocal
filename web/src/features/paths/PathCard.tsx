@@ -25,7 +25,7 @@ export function PathCard({
         <span className="path-no">PATH / 0{index + 1}</span>
         <ArrowUpRight size={16} />
       </div>
-      <h3>{path.name}</h3>
+      <h2>{path.name}</h2>
       <p>{path.description}</p>
       <div className="path-topics">
         {path.topics.map((id) => (

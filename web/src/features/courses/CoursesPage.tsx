@@ -58,7 +58,7 @@ export function Courses() {
                 key={c.id}
               >
                 <BookOpen size={24} />
-                <h3>{c.title}</h3>
+                <h2>{c.title}</h2>
                 <p>{c.description}</p>
                 <div className="course-card-meta">
                   <span>

@@ -2,16 +2,18 @@
 // teaches it. Three layers, weakest to strongest:
 //   1. the pure model (features/practice/lessonFor.ts) over synthetic
 //      courses — index shape, 1-based lesson position, the first-in-catalog
-//      dedupe rule, and the miss case;
+//      single-pointer rule (lessonIndex/lessonFor), the COMPLETE map for
+//      double-taught questions (lessonAllFor), and the miss cases;
 //   2. the deep-link contract: hrefs are built with the REAL lessonUrl from
 //      features/courses/links.ts, asserted both in isolation and on the
 //      rendered DOM (the URL shape lives in one place — links.ts is
 //      read-only, these tests only read it);
 //   3. a DOM smoke render of the REAL QuestionPage under the REAL
 //      WorkspaceProvider + OverlayProvider: the TAUGHT IN meta row (present,
-//      single, same-tab) and the failed-assessment revisit action. Only the
-//      fetch transport is stubbed — same seam as dom-harness — and the
-//      failed state is reached through a real click on the submit button.
+//      one link per teaching lesson, same-tab) and the failed-assessment
+//      revisit action. Only the fetch transport is stubbed — same seam as
+//      dom-harness — and the failed state is reached through a real click on
+//      the submit button.
 //
 // NOT proven here: painting/layout (happy-dom has no pixels), CodeMirror
 // (the fixtures use a choice-format question so the lazy code workspace
@@ -23,7 +25,7 @@ import { createElement } from "react";
 // happy-dom globals the React render below depends on.
 import { click, fakeBootstrap } from "./helpers/dom-harness.mjs";
 
-const { lessonFor, lessonIndex } = await import(
+const { lessonFor, lessonIndex, lessonAllFor } = await import(
   "../src/features/practice/lessonFor"
 );
 const { lessonUrl } = await import("../src/features/courses/links");
@@ -57,6 +59,14 @@ const QUESTION = {
   tags: ["channels"],
   prompt: "Pick the root cause.",
   options: ["Unbuffered channel, no reader", "Nothing — it exits"],
+};
+
+// The single-lesson control: taught by exactly ONE lesson (lesson-go-1),
+// while q-chan below is deliberately taught by TWO (go/lesson-2 + cpp/lesson-1).
+const OTHER_QUESTION = {
+  ...QUESTION,
+  id: "q-other",
+  title: "What does a send on an unbuffered channel do?",
 };
 
 const LESSON_GO_1 = {
@@ -237,7 +247,7 @@ test("lessonIndex maps every question of every lesson, with a 1-based lesson pos
   assert.equal(laterOnly["q-solo"].courseTitle, "C++: memory you can reason about");
 });
 
-test("a question taught by several lessons keeps only the first in catalog order", () => {
+test("the single-pointer index keeps only the first in catalog order", () => {
   // Across courses: q-chan lives in go/lesson-2 AND cpp/lesson-1 — go wins.
   const index = lessonIndex(COURSES);
   assert.equal(index["q-chan"].courseId, "go");
@@ -276,6 +286,79 @@ test("lessonFor resolves the exact index entry on hit and undefined on miss", ()
   assert.equal(lessonFor(index, "q-ghost"), undefined);
 });
 
+test("lessonAllFor returns EVERY teaching lesson in catalog order", () => {
+  // Across courses: q-chan lives in go/lesson-2 AND cpp/lesson-1 — both, in
+  // catalog order (go is the first course of the bootstrap's courses array),
+  // each with its own position WITHIN its course.
+  const all = lessonAllFor(COURSES, "q-chan");
+  assert.equal(all.length, 2, "no silent dedupe: both teaching lessons");
+  assert.deepEqual(all[0], {
+    courseId: "go",
+    lessonId: "lesson-go-2",
+    lessonTitle: "Cancellation and close",
+    courseTitle: "Go: concurrency with backpressure",
+    lessonIndex: 2,
+  });
+  assert.deepEqual(all[1], {
+    courseId: "cpp",
+    lessonId: "lesson-cpp-1",
+    lessonTitle: "RAII, later in the catalog",
+    courseTitle: "C++: memory you can reason about",
+    lessonIndex: 1,
+  });
+
+  // Within one course: two lessons of the SAME course list the question —
+  // both, in lesson order.
+  const sameCourse = lessonAllFor(
+    [
+      {
+        ...COURSES[0],
+        lessons: [
+          { ...LESSON_GO_1, questionIds: ["q-chan"] },
+          LESSON_GO_2, // also lists q-chan
+        ],
+      },
+    ],
+    "q-chan",
+  );
+  assert.equal(sameCourse.length, 2);
+  assert.deepEqual(
+    sameCourse.map((t) => t.lessonId),
+    ["lesson-go-1", "lesson-go-2"],
+  );
+  assert.deepEqual(
+    sameCourse.map((t) => t.lessonIndex),
+    [1, 2],
+  );
+
+  // A single-lesson question yields exactly one entry, same shape as the
+  // single-pointer view.
+  assert.deepEqual(lessonAllFor(COURSES, "q-other"), [
+    {
+      courseId: "go",
+      lessonId: "lesson-go-1",
+      lessonTitle: "Channels from scratch",
+      courseTitle: "Go: concurrency with backpressure",
+      lessonIndex: 1,
+    },
+  ]);
+});
+
+test("lessonAllFor returns [] for a question no lesson teaches", () => {
+  assert.deepEqual(lessonAllFor(COURSES, "q-ghost"), []);
+  assert.deepEqual(lessonAllFor([], "q-chan"), []);
+});
+
+test("lessonFor stays the first entry of lessonAllFor", () => {
+  const index = lessonIndex(COURSES);
+  assert.deepEqual(lessonFor(index, "q-chan"), lessonAllFor(COURSES, "q-chan")[0]);
+  assert.equal(
+    lessonFor(index, "q-ghost"),
+    undefined,
+    "the single-pointer view of a miss stays undefined, not [][0]",
+  );
+});
+
 // --- 2. the deep-link contract ----------------------------------------------
 
 test("hrefs match the shared lessonUrl shape, escaping ids like the one home does", () => {
@@ -291,7 +374,7 @@ test("hrefs match the shared lessonUrl shape, escaping ids like the one home doe
 
 // --- 3. DOM smoke of the real page -------------------------------------------
 
-test("the meta area shows exactly one same-tab TAUGHT IN link for a taught question", async () => {
+test("a double-taught question renders BOTH lessons as links in the meta row", async () => {
   const { container, unmount } = await renderQuestionPage(
     {
       "/api/bootstrap": bootstrapFor(),
@@ -301,14 +384,71 @@ test("the meta area shows exactly one same-tab TAUGHT IN link for a taught quest
   );
   try {
     await waitFor(container, ".question-meta", "the question meta row");
-    const href = lessonUrl("go", "lesson-go-2"); // real builder, not a literal
+    // Real builders, not literals — the href contract stays in links.ts.
+    const goHref = lessonUrl("go", "lesson-go-2");
+    const cppHref = lessonUrl("cpp", "lesson-cpp-1");
+    const taught = [...container.querySelectorAll("a")].filter((a) =>
+      [goHref, cppHref].includes(a.getAttribute("href")),
+    );
+    assert.equal(
+      taught.length,
+      2,
+      "no dedupe loss: every teaching lesson is linked",
+    );
+    assert.deepEqual(
+      taught.map((a) => a.getAttribute("href")),
+      [goHref, cppHref],
+      "catalog order: the go lesson (first course) before the cpp lesson",
+    );
+    // One meta line: both links share one row, the label appears once, and
+    // each link carries its own course → lesson.
+    const rows = new Set(taught.map((a) => a.parentElement));
+    assert.equal(rows.size, 1, "both links live in one row — one meta line");
+    const row = taught[0].parentElement;
+    assert.equal(
+      row.textContent.split("TAUGHT IN").length - 1,
+      1,
+      "the TAUGHT IN label appears exactly once",
+    );
+    assert.match(taught[0].textContent, /Go: concurrency with backpressure/);
+    assert.match(taught[0].textContent, /Cancellation and close/);
+    assert.match(taught[1].textContent, /C\+\+: memory you can reason about/);
+    assert.match(taught[1].textContent, /RAII, later in the catalog/);
+    for (const link of taught) {
+      assert.equal(link.getAttribute("target"), null, "same-tab navigation");
+      assert.ok(
+        container
+          .querySelector(".question-meta")
+          .compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
+        "the TAUGHT IN row renders inside/after the meta row, before the h1",
+      );
+    }
+  } finally {
+    await unmount();
+  }
+});
+
+test("a single-lesson question still renders exactly one TAUGHT IN link", async () => {
+  const { container, unmount } = await renderQuestionPage(
+    {
+      "/api/bootstrap": bootstrapFor({
+        questions: [QUESTION, OTHER_QUESTION],
+      }),
+      "/api/questions/q-other": OTHER_QUESTION,
+    },
+    "q-other",
+  );
+  try {
+    await waitFor(container, ".question-meta", "the question meta row");
+    const href = lessonUrl("go", "lesson-go-1"); // real builder, not a literal
     const taught = [...container.querySelectorAll("a")].filter(
       (a) => a.getAttribute("href") === href,
     );
-    assert.equal(taught.length, 1, "dedupe: one pointer, not a bibliography");
+    assert.equal(taught.length, 1, "one pointer for one teaching lesson");
+    // Original shape preserved: the single link contains the label itself.
     assert.match(taught[0].textContent, /TAUGHT IN/);
     assert.match(taught[0].textContent, /Go: concurrency with backpressure/);
-    assert.match(taught[0].textContent, /Cancellation and close/);
+    assert.match(taught[0].textContent, /Channels from scratch/);
     assert.equal(taught[0].getAttribute("target"), null, "same-tab navigation");
     // The eyebrow sits in the meta area, before the title it describes.
     const meta = container.querySelector(".question-meta");
@@ -367,10 +507,17 @@ test("after a FAILED assessment the feedback panel offers the lesson revisit", a
     // The existing follow-up block is untouched and still first.
     assert.match(panel.textContent, /One layer deeper/);
     assert.match(panel.textContent, /Re-read the blocking-send section, then retry\./);
-    const revisit = [...container.querySelectorAll("a")].find((a) =>
+    const revisits = [...container.querySelectorAll("a")].filter((a) =>
       /Revisit the lesson/.test(a.textContent),
     );
+    assert.equal(
+      revisits.length,
+      1,
+      "one next step, not a list — even when two lessons teach this question",
+    );
+    const revisit = revisits[0];
     assert.ok(revisit, "the quiet revisit action is present");
+    // FIRST lesson in catalog order (go), never the later cpp one.
     assert.equal(revisit.getAttribute("href"), lessonUrl("go", "lesson-go-2"));
     assert.match(revisit.textContent, /Cancellation and close/);
   } finally {

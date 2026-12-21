@@ -100,7 +100,7 @@
   .text-link {
     font-size: 10px;
   }
-  .path-card h3 {
+  .path-card h2 {
     font-size: 14px;
   }
   .path-card p {
@@ -164,7 +164,7 @@
   .thinking-card {
     padding: 27px;
   }
-  .thinking-card h3 {
+  .thinking-card-title {
     font-size: 21px;
   }
   .thinking-card p {
@@ -340,7 +340,7 @@
   .path-card {
     padding: 16px 15px 0;
   }
-  .path-card h3 {
+  .path-card h2 {
     font-size: 11px;
   }
   .path-card > p {
@@ -373,7 +373,7 @@
   .thinking-card {
     padding: 18px 15px;
   }
-  .thinking-card h3 {
+  .thinking-card-title {
     font-size: 16px;
   }
   .thinking-card .small-label {
@@ -408,7 +408,7 @@
     max-width: 160px;
     font-size: 6.5px;
   }
-  .paths-full .path-card h3 {
+  .paths-full .path-card h2 {
     font-size: 18px;
   }
 }
@@ -485,7 +485,7 @@
   .path-grid {
     gap: 10px;
   }
-  .path-card h3 {
+  .path-card h2 {
     font-size: 10px;
   }
   .path-card p {
@@ -599,7 +599,7 @@
   .paths-full .path-card {
     padding: 21px 18px 0;
   }
-  .paths-full .path-card h3 {
+  .paths-full .path-card h2 {
     font-size: 17px;
   }
   .paths-full .path-card p {
@@ -826,7 +826,7 @@
   .topic-card-foot {
     font-size: 7px;
   }
-  .path-card h3 {
+  .path-card h2 {
     font-size: 11px;
   }
   .path-card p {
@@ -838,7 +838,7 @@
   .path-card-foot {
     font-size: 7px;
   }
-  .paths-full .path-card h3 {
+  .paths-full .path-card h2 {
     font-size: 18px;
   }
   .page-footer {
@@ -1136,7 +1136,7 @@
   .path-card-top {
     margin-bottom: 14px;
   }
-  .path-card h3 {
+  .path-card h2 {
     font-size: 15px;
   }
   .path-card > p {
@@ -1369,7 +1369,7 @@
   .paths-full .path-card {
     padding: 23px 22px 0;
   }
-  .paths-full .path-card h3 {
+  .paths-full .path-card h2 {
     font-size: 21px;
   }
   .paths-full .path-card p {

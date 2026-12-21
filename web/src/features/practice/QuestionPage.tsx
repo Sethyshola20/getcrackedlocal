@@ -13,7 +13,7 @@ import {
   Search,
 } from "lucide-react";
 import Markdown from "react-markdown";
-import { useEffect, useMemo } from "react";
+import { Fragment, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Difficulty } from "../../entities/curriculum/Difficulty";
 import { formats } from "../../entities/curriculum/labels";
@@ -23,7 +23,7 @@ import { cx } from "../../shared/lib/styles";
 import { useOverlays } from "../../shared/state/OverlayProvider";
 import { CodeBlock } from "../../shared/ui/CodeBlock";
 import { Empty } from "../../shared/ui/Empty";
-import { lessonFor, lessonIndex } from "./lessonFor";
+import { lessonAllFor } from "./lessonFor";
 import { NotesPanel } from "./NotesPanel";
 
 import { levels } from "../../entities/curriculum/labels";
@@ -32,6 +32,23 @@ import { applyChoiceSelection, feedbackAnnouncement } from "./model";
 import { isTypingContext, resolveShortcut } from "./keyboard";
 
 import { useQuestionWorkspace } from "./useQuestionWorkspace";
+
+// Shared eyebrow-row style for the TAUGHT IN meta line below: applied to the
+// link itself when one lesson teaches the question, to the row wrapper when
+// several do. Inline styles + design tokens only — a one-off eyebrow,
+// mirroring the shortcuts hint further down the page.
+const taughtRowStyle = {
+  display: "inline-flex",
+  alignItems: "baseline",
+  flexWrap: "wrap",
+  columnGap: 7,
+  marginTop: 10,
+  fontSize: 9,
+  lineHeight: 1.7,
+  fontWeight: 500,
+  color: "var(--accent)",
+} as const;
+
 export function QuestionPage() {
   const workspace = useQuestionWorkspace();
   const {
@@ -133,10 +150,11 @@ export function QuestionPage() {
   ]);
   // Where this question is taught, resolved from the client-side catalog
   // (Lesson.questionIds reach the client; lesson bodies deliberately do not).
-  // Undefined when no lesson references the question: the meta row below is
-  // hidden entirely rather than rendered as an empty shell.
-  const lesson = useMemo(
-    () => lessonFor(lessonIndex(data.courses), q?.id ?? ""),
+  // Empty when no lesson references the question: the meta row below is
+  // hidden entirely rather than rendered as an empty shell. ALL teaching
+  // lessons, catalog order — a question taught by two lessons shows both.
+  const lessons = useMemo(
+    () => lessonAllFor(data.courses, q?.id ?? ""),
     [data.courses, q?.id],
   );
   if (!q)
@@ -205,33 +223,51 @@ export function QuestionPage() {
               {formats[q.format]}
             </span>
           </div>
-          {lesson && (
-            /* Navigation, never an action: same-tab Link, the answer flow
+          {lessons.length > 0 &&
+            /* Navigation, never an action: same-tab Links, the answer flow
                above is untouched. Inline styles + design tokens only — this
-               row is a one-off eyebrow, mirroring the shortcuts hint below. */
-            <Link
-              to={lessonUrl(lesson.courseId, lesson.lessonId)}
-              style={{
-                display: "inline-flex",
-                alignItems: "baseline",
-                flexWrap: "wrap",
-                columnGap: 7,
-                marginTop: 10,
-                fontSize: 9,
-                lineHeight: 1.7,
-                fontWeight: 500,
-                color: "var(--accent)",
-              }}
-            >
-              <span style={{ color: "var(--dim)", letterSpacing: "0.7px" }}>
-                TAUGHT IN
+               row is a one-off eyebrow, mirroring the shortcuts hint below.
+               One teaching lesson → one link, the original shape. Several →
+               EVERY teaching lesson as its own link on the same meta line,
+               separated by the middot the question-meta row uses: the old
+               first-in-catalog dedupe silently hid the second lesson, and
+               "which lesson is primary" is the reader's call to make. */
+            (lessons.length === 1 ? (
+              <Link
+                to={lessonUrl(lessons[0].courseId, lessons[0].lessonId)}
+                style={taughtRowStyle}
+              >
+                <span style={{ color: "var(--dim)", letterSpacing: "0.7px" }}>
+                  TAUGHT IN
+                </span>
+                <span>
+                  {lessons[0].courseTitle} <span aria-hidden="true">→</span>{" "}
+                  {lessons[0].lessonTitle}
+                </span>
+              </Link>
+            ) : (
+              <span style={taughtRowStyle}>
+                <span style={{ color: "var(--dim)", letterSpacing: "0.7px" }}>
+                  TAUGHT IN
+                </span>
+                {lessons.map((lesson, i) => (
+                  <Fragment key={lesson.courseId + "/" + lesson.lessonId}>
+                    {i > 0 && (
+                      <span aria-hidden="true" style={{ color: "var(--dim)" }}>
+                        ·
+                      </span>
+                    )}
+                    <Link
+                      to={lessonUrl(lesson.courseId, lesson.lessonId)}
+                      style={{ color: "var(--accent)" }}
+                    >
+                      {lesson.courseTitle} <span aria-hidden="true">→</span>{" "}
+                      {lesson.lessonTitle}
+                    </Link>
+                  </Fragment>
+                ))}
               </span>
-              <span>
-                {lesson.courseTitle} <span aria-hidden="true">→</span>{" "}
-                {lesson.lessonTitle}
-              </span>
-            </Link>
-          )}
+            ))}
           <h1>{q.title}</h1>
           <div className="question-submeta">
             <Difficulty value={q.difficulty} />
@@ -343,15 +379,17 @@ export function QuestionPage() {
             </p>
           )}
         </article>
-        <aside className="question-aside">
+        {/* Named: the app shell's sidebar is also a complementary landmark —
+            two unlabeled <aside>s fail axe's landmark-unique rule. */}
+        <aside className="question-aside" aria-label="Question context">
           <div className="thinking-card">
             <span className="tiny-spark">✳</span>
             <div className="small-label">A BETTER WAY TO PRACTICE</div>
-            <h3>
+            <div className="thinking-card-title">
               Take your time.
               <br />
               Make the connections.
-            </h3>
+            </div>
             <p>
               The goal isn’t a quick answer. It’s a mental model you can use
               again.
@@ -380,7 +418,7 @@ export function QuestionPage() {
                 />
               ))}
             </div>
-            <h4>{q.difficulty}</h4>
+            <div className="question-depth-level">{q.difficulty}</div>
             <p>
               {q.difficulty === "Foundation"
                 ? "Build a reliable starting mental model."

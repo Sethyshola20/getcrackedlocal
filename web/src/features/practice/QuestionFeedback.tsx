@@ -68,6 +68,11 @@ export function QuestionFeedback(props: Props) {
   // Same reverse map the question page's meta row uses (features/practice/
   // lessonFor.ts): after a failed assessment, the panel points back at the
   // lesson that teaches this question. Absent when no lesson references it.
+  //
+  // Deliberate asymmetry with that meta row: there, EVERY teaching lesson is
+  // linked (lessonAllFor — the complete map); here, exactly ONE action, the
+  // first lesson in catalog order. A failed attempt wants one next step, not
+  // a bibliography — the full list already lives on the question page.
   const lesson = lessonFor(lessonIndex(data.courses), q.id);
   return (
     <section className="feedback-panel">

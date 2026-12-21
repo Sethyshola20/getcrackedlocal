@@ -1,6 +1,8 @@
 # Understack
 
-A local-first learning platform for engineers who want to understand what happens beneath the abstraction. A Go + SQLite backend serves a React + TypeScript frontend with an embedded question bank, structured curricula, spaced-repetition review, practice questions with rubric feedback, timed exams, notes, and progress tracking — everything on your machine. No API keys, no external database, no AI service. Inspired by the depth and topic-driven practice of [getcracked.io](https://getcracked.io/questions), with an original question bank and an independent interface. Notable changes are documented in [docs/CHANGELOG.md](docs/CHANGELOG.md) — all [Unreleased] so far, one entry per platform wave, newest first.
+A local-first learning platform for engineers who want to understand what happens beneath the abstraction. A Go + SQLite backend serves a React + TypeScript frontend with an embedded question bank, structured curricula, spaced-repetition review, practice questions with rubric feedback, timed exams, notes, and progress tracking — everything on your machine. No API keys, no external database, no AI service. Inspired by the depth and topic-driven practice of [getcracked.io](https://getcracked.io/questions), with an original question bank and an independent interface. ![Understack overview](docs/screenshots/overview-dark.png)
+
+Notable changes are documented in [docs/CHANGELOG.md](docs/CHANGELOG.md) — all [Unreleased] so far, one entry per platform wave, newest first.
 
 [![CI](https://github.com/Sethyshola20/getcrackedlocal/actions/workflows/ci.yml/badge.svg)](https://github.com/Sethyshola20/getcrackedlocal/actions/workflows/ci.yml)
 
@@ -9,6 +11,10 @@ A local-first learning platform for engineers who want to understand what happen
 One binary serves the API and the built frontend from a single origin; state is one SQLite file under `data/`, created on first run. Accounts are local (email/password, bcrypt, server-side sessions). Guests can answer questions without an account; signing in starts saving attempts from that point — earlier guest work is not silently imported. You own the data: the full workspace exports as JSON, restores into any account as an additive merge (adds what is missing, never deletes), and the whole question bank exports as an Anki-compatible CSV deck.
 
 ## Features
+
+| | |
+|---|---|
+| ![Question library](docs/screenshots/library-light.png) | ![Course reader](docs/screenshots/course-dark.png) |
 
 ### Practice
 

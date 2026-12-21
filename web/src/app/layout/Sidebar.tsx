@@ -24,7 +24,10 @@ export function Sidebar({ mobile }: { mobile: boolean }) {
   const { session } = useOverlays();
   const location = useLocation();
   return (
-    <aside className={cx("sidebar", mobile && "mobile-open")}>
+    <aside
+      className={cx("sidebar", mobile && "mobile-open")}
+      aria-label="Workspace sidebar"
+    >
       <Logo />
       <div className="workspace-switch">
         <span className="workspace-avatar">
