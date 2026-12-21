@@ -1,4 +1,11 @@
-import { ArrowUpRight, Bookmark, BookOpen, Check, Circle } from "lucide-react";
+import {
+  ArrowUpRight,
+  Bookmark,
+  BookOpen,
+  Check,
+  Circle,
+  StickyNote,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { Difficulty } from "../../../entities/curriculum/Difficulty";
 import { formats } from "../../../entities/curriculum/labels";
@@ -7,7 +14,13 @@ import { formatIcon } from "../../../entities/curriculum/presentation";
 import { cx } from "../../../shared/lib/styles";
 import { useWorkspace } from "../../workspace/WorkspaceProvider";
 
-export function QuestionRow({ question: q }: { question: Question }) {
+export function QuestionRow({
+  question: q,
+  noteHit,
+}: {
+  question: Question;
+  noteHit?: string;
+}) {
   const { data } = useWorkspace();
   const t = data.topics.find((t) => t.id === q.topic)!;
   const Icon = formatIcon[q.format] || BookOpen;
@@ -35,6 +48,29 @@ export function QuestionRow({ question: q }: { question: Question }) {
             <span className="meta-dot">·</span>
             {q.minutes} min
           </span>
+          {noteHit && (
+            <span
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 5,
+                fontSize: 12,
+                color: "var(--muted)",
+              }}
+            >
+              <StickyNote size={12} />
+              <span className="sr-only">Matched via your note:</span>
+              <span
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {noteHit}
+              </span>
+            </span>
+          )}
         </div>
       </div>
       <Difficulty value={q.difficulty} />

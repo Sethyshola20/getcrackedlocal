@@ -23,7 +23,7 @@ import { LevelPlacement } from "./components/LevelPlacement";
 import { QuestionRow } from "./components/QuestionRow";
 import { ReviewQueue } from "./components/ReviewQueue";
 import { TopicCard } from "./components/TopicCard";
-import { computeReviewStats, selectQuestions } from "./model";
+import { computeReviewStats, noteOnlyExcerpts, selectQuestions } from "./model";
 
 export function Library({ mode }: { mode?: "saved" | "review" }) {
   const { data } = useWorkspace();
@@ -45,6 +45,15 @@ export function Library({ mode }: { mode?: "saved" | "review" }) {
     data.progress,
     { topic, difficulty, format, search, status, mode },
     now,
+    data.notes,
+  );
+  // Honest rows: a question that surfaced only through its note carries the
+  // matching excerpt so the learner can see why it is in these results.
+  const noteExcerpts = noteOnlyExcerpts(
+    questions,
+    data.topics,
+    search,
+    data.notes,
   );
   const pages = Math.max(1, Math.ceil(questions.length / 12));
   const safePage = Math.min(page, pages);
@@ -264,7 +273,11 @@ export function Library({ mode }: { mode?: "saved" | "review" }) {
                 {questions
                   .slice((safePage - 1) * 12, safePage * 12)
                   .map((q) => (
-                    <QuestionRow key={q.id} question={q} />
+                    <QuestionRow
+                      key={q.id}
+                      question={q}
+                      noteHit={noteExcerpts[q.id]}
+                    />
                   ))}
               </div>
               <div className="pagination">

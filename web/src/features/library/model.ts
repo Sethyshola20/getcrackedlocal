@@ -73,6 +73,7 @@ export function selectQuestions(
   progress: Record<string, Progress>,
   filters: QuestionFilters,
   now: number,
+  notes?: Record<string, { body: string }>,
 ): Question[] {
   const names = new Map(topics.map((t) => [t.id, t.name]));
   const search = (filters.search || "").toLowerCase();
@@ -86,9 +87,12 @@ export function selectQuestions(
       return false;
     if (
       search &&
-      !`${q.title} ${q.tags.join(" ")} ${names.get(q.topic) || ""}`
-        .toLowerCase()
-        .includes(search)
+      !(
+        `${q.title} ${q.tags.join(" ")} ${names.get(q.topic) || ""}`
+          .toLowerCase()
+          .includes(search) ||
+        (notes?.[q.id]?.body ?? "").toLowerCase().includes(search)
+      )
     )
       return false;
     if (filters.mode === "saved" && !p?.bookmarked) return false;
@@ -103,4 +107,67 @@ export function selectQuestions(
     if (filters.status === "practiced" && !p?.attempts) return false;
     return filters.status !== "mastered" || (p?.bestScore || 0) >= MASTERY_SCORE;
   });
+}
+
+/**
+ * Excerpts behind the "matched via your note" chip: maps questionId → a
+ * windowed excerpt of the note body, but ONLY for questions whose note
+ * matched the search while their title/tags/topic name did not. A title hit
+ * needs no excerpt — the row already shows why it surfaced. With no notes or
+ * an empty search the map is empty and nothing renders.
+ */
+export function noteOnlyExcerpts(
+  questions: Question[],
+  topics: Topic[],
+  search: string,
+  notes: Record<string, { body: string }> | undefined,
+): Record<string, string> {
+  const needle = (search || "").toLowerCase();
+  if (!needle || !notes) return {};
+  const names = new Map(topics.map((t) => [t.id, t.name]));
+  const excerpts: Record<string, string> = {};
+  for (const q of questions) {
+    if (
+      `${q.title} ${q.tags.join(" ")} ${names.get(q.topic) || ""}`
+        .toLowerCase()
+        .includes(needle)
+    )
+      continue;
+    const body = notes[q.id]?.body ?? "";
+    // Lowercase for the match index, slice the original — same known drift
+    // for input whose lowercase changes length as the search modal's snippet.
+    const at = body.toLowerCase().indexOf(needle);
+    if (at < 0) continue;
+    excerpts[q.id] = noteExcerpt(body, at, needle.length);
+  }
+  return excerpts;
+}
+
+// Windowing mirrors the search modal's snippet math on purpose, NARROWER by
+// design: rows are denser here than modal rows, so ~100 characters centered
+// on the START of the first match (a match longer than the window kept
+// whole, ellipses marking clipped ends). search/model.ts uses 120/60 — the
+// same note shows a slightly different excerpt in the modal vs this row.
+// search/model.ts sits outside this feature's edit surface, so the twelve
+// lines of pure string math are mirrored here rather than imported across
+// features.
+const NOTE_EXCERPT_WIDTH = 100;
+const NOTE_EXCERPT_CONTEXT = 50;
+
+function noteExcerpt(
+  body: string,
+  matchStart: number,
+  matchLength: number,
+): string {
+  if (body.length <= NOTE_EXCERPT_WIDTH) return body;
+  const start = Math.max(0, matchStart - NOTE_EXCERPT_CONTEXT);
+  const end = Math.min(
+    body.length,
+    Math.max(start + NOTE_EXCERPT_WIDTH, matchStart + matchLength),
+  );
+  return (
+    (start > 0 ? "…" : "") +
+    body.slice(start, end) +
+    (end < body.length ? "…" : "")
+  );
 }

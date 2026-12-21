@@ -90,6 +90,9 @@ export function SearchModal({ close }: { close: () => void }) {
             </div>
             {notes.map(({ questionId, snippet }) => (
               <button
+                // "note-" is defensive: the rows render from separate arrays,
+                // so keys cannot collide today — keep it if the tiers ever
+                // merge into one list.
                 key={"note-" + questionId}
                 onClick={() => {
                   close();
@@ -129,7 +132,7 @@ export function SearchModal({ close }: { close: () => void }) {
             navigate("/questions?q=" + encodeURIComponent(text));
           }}
         >
-          Search the questions in the library <ArrowRight size={13} />
+          Search the full library <ArrowRight size={13} />
         </button>
       </div>
     </Modal>
