@@ -2,6 +2,7 @@ package application
 
 import (
 	"context"
+	"sort"
 	curriculum "understack/internal/curriculum/domain"
 	"understack/internal/learning/domain"
 )
@@ -62,7 +63,19 @@ type RestoreCounts struct {
 func (s *Practice) Restore(ctx context.Context, learner domain.LearnerID, in RestoreInput) (RestoreCounts, error) {
 	counts := RestoreCounts{ExportedAt: in.ExportedAt}
 	err := s.uow.WithinTransaction(ctx, func(tx Transaction) error {
-		for _, a := range in.Attempts {
+		// Attempts are re-inserted in chronological order: fresh
+		// auto-increment ids must keep matching attempt time, because every
+		// read path (the bootstrap window, keyset pagination, "continue
+		// where you left off") treats id order as recency. Exports serialize
+		// newest-first, so restoring the payload order verbatim would
+		// invert history. Zero-timestamp rows are dropped by the loop below
+		// and sort to the front, where they are counted and skipped.
+		attempts := make([]domain.Attempt, len(in.Attempts))
+		copy(attempts, in.Attempts)
+		sort.Slice(attempts, func(i, j int) bool {
+			return attempts[i].CreatedAt.Before(attempts[j].CreatedAt)
+		})
+		for _, a := range attempts {
 			if _, ok := s.catalog.Question(curriculum.QuestionID(a.QuestionID)); !ok {
 				counts.SkippedUnknown++
 				continue

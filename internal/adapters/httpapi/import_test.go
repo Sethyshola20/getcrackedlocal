@@ -365,3 +365,56 @@ func TestImportRejectsBadRequests(t *testing.T) {
 		t.Fatalf("oversized import: %d %s", w.Code, w.Body.String())
 	}
 }
+
+// The id↔chronology invariant: after a restore, fresh auto-increment ids
+// must still order attempts by time, because the bootstrap window, keyset
+// pagination and "continue where you left off" all read id order as recency.
+// Exports serialize newest-first, so a verbatim re-insert would invert
+// history — this test pins the restore's chronological reorder.
+func TestImportRestoresAttemptsInChronologicalOrder(t *testing.T) {
+	a := testApp(t)
+	owner := account(t, a, "chron-owner@example.test")
+	var ownerID int64
+	if err := a.DB.QueryRow("SELECT id FROM users WHERE email=?", "chron-owner@example.test").Scan(&ownerID); err != nil {
+		t.Fatal(err)
+	}
+	seedExportedData(t, a, learningdomain.LearnerID(ownerID), "placeholders-lesson")
+	bank, err := catalog.New()
+	if err != nil {
+		t.Fatal(err)
+	}
+	lessonID := bank.Courses()[0].Lessons[0].ID
+	_ = lessonID
+
+	w := request(t, a, "GET", "/api/export", nil, owner)
+	if w.Code != 200 {
+		t.Fatalf("export: %d %s", w.Code, w.Body.String())
+	}
+	exported := w.Body.String()
+
+	importer := account(t, a, "chron-importer@example.test")
+	w = postRaw(t, a, "/api/import", exported, importer)
+	if w.Code != 200 {
+		t.Fatalf("import: %d %s", w.Code, w.Body.String())
+	}
+
+	w = request(t, a, "GET", "/api/bootstrap", nil, importer)
+	if w.Code != 200 {
+		t.Fatalf("bootstrap: %d %s", w.Code, w.Body.String())
+	}
+	var boot bootstrapState
+	if err := json.Unmarshal(w.Body.Bytes(), &boot); err != nil {
+		t.Fatal(err)
+	}
+	if len(boot.Attempts) < 2 {
+		t.Fatalf("bootstrap attempts: got %d, want ≥2", len(boot.Attempts))
+	}
+	// The bootstrap window is newest-first (ORDER BY id DESC): index 0 must
+	// be the most recent attempt after a restore. ISO timestamps compare
+	// lexicographically.
+	first := boot.Attempts[0].CreatedAt
+	last := boot.Attempts[len(boot.Attempts)-1].CreatedAt
+	if first <= last {
+		t.Fatalf("restored bootstrap order is not recency-first: index 0 (%s) is not the newest attempt (%s)", first, last)
+	}
+}
