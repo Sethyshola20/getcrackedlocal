@@ -37,6 +37,9 @@ import {
   buildSyntaxHighlight,
   useDocumentTheme,
 } from "./editorTheme";
+import { nextTabIndex } from "./tabNavigation";
+
+const FILE_IDS = ["source", "tests"] as const;
 
 function SourceEditor({
   value,
@@ -125,6 +128,12 @@ export function CodeWorkspace({
   storageKey: string;
 }) {
   const [file, setFile] = useState<"source" | "tests">("source");
+  // Roving tabindex: refs to the tab buttons so keyboard navigation can move
+  // focus when the arrow keys switch the active tab (selection follows focus).
+  const tabRefs = useRef<Record<(typeof FILE_IDS)[number], HTMLButtonElement | null>>({
+    source: null,
+    tests: null,
+  });
   const [tests, setTests] = useState(() => {
     try {
       return tabStorage.read(storageKey + ":tests") ?? question.tests ?? "";
@@ -257,13 +266,33 @@ export function CodeWorkspace({
           )}
         </div>
       </div>
-      <div className="workspace-files" role="tablist" aria-label="Code files">
+      <div
+        className="workspace-files"
+        role="tablist"
+        aria-label="Code files"
+        onKeyDown={(e) => {
+          const target = nextTabIndex(
+            e.key,
+            FILE_IDS.indexOf(file),
+            FILE_IDS.length,
+          );
+          if (target === null) return;
+          e.preventDefault();
+          const nextFile = FILE_IDS[target];
+          setFile(nextFile);
+          tabRefs.current[nextFile]?.focus();
+        }}
+      >
         <button
           type="button"
           role="tab"
           id="source-tab"
+          ref={(el) => {
+            tabRefs.current.source = el;
+          }}
           aria-controls="source-panel"
           aria-selected={file === "source"}
+          tabIndex={file === "source" ? 0 : -1}
           onClick={() => setFile("source")}
         >
           main.{extension}
@@ -272,8 +301,12 @@ export function CodeWorkspace({
           type="button"
           role="tab"
           id="tests-tab"
+          ref={(el) => {
+            tabRefs.current.tests = el;
+          }}
           aria-controls="tests-panel"
           aria-selected={file === "tests"}
+          tabIndex={file === "tests" ? 0 : -1}
           onClick={() => setFile("tests")}
         >
           {language === "go" ? "main_test.go" : "tests." + extension}

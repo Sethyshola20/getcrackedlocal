@@ -136,7 +136,10 @@ export function SessionComplete() {
                   {Number.isFinite(results[q.id]) ? (
                     results[q.id] + "%"
                   ) : (
-                    <Circle size={14} />
+                    <>
+                      <Circle size={14} aria-hidden="true" />
+                      <span className="sr-only">Not attempted</span>
+                    </>
                   )}
                 </span>
                 <div>

@@ -68,7 +68,7 @@ export function OnboardingCard() {
   if (allOnboardingDone(steps)) return null;
   const doneCount = steps.filter((step) => step.done).length;
   return (
-    <section style={{ marginTop: 30 }}>
+    <section role="group" aria-label="Getting started" style={{ marginTop: 30 }}>
       <SectionHeading
         title="Getting started"
         description="Four small moves that make the workspace yours."

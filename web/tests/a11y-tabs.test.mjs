@@ -1,0 +1,57 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { nextTabIndex } from "../src/features/practice/tabNavigation.ts";
+
+// The workspace tablist has exactly two tabs; index 0 = source, 1 = tests.
+// Arrow navigation wraps (WAI-ARIA tabs pattern, selection follows focus):
+// ArrowRight from the last tab lands on the first, ArrowLeft from the first
+// lands on the last. Home and End jump to the first and last tab.
+
+test("ArrowRight moves to the next tab", () => {
+  assert.equal(nextTabIndex("ArrowRight", 0, 2), 1);
+});
+
+test("ArrowRight wraps from the last tab back to the first", () => {
+  assert.equal(nextTabIndex("ArrowRight", 1, 2), 0);
+});
+
+test("ArrowLeft moves to the previous tab", () => {
+  assert.equal(nextTabIndex("ArrowLeft", 1, 2), 0);
+});
+
+test("ArrowLeft wraps from the first tab to the last", () => {
+  assert.equal(nextTabIndex("ArrowLeft", 0, 2), 1);
+});
+
+test("Home jumps to the first tab from anywhere", () => {
+  assert.equal(nextTabIndex("Home", 0, 2), 0);
+  assert.equal(nextTabIndex("Home", 1, 2), 0);
+});
+
+test("End jumps to the last tab from anywhere", () => {
+  assert.equal(nextTabIndex("End", 0, 2), 1);
+  assert.equal(nextTabIndex("End", 1, 2), 1);
+});
+
+test("unhandled keys report no target so the browser default applies", () => {
+  assert.equal(nextTabIndex("ArrowUp", 0, 2), null);
+  assert.equal(nextTabIndex("Enter", 1, 2), null);
+  assert.equal(nextTabIndex("a", 0, 2), null);
+});
+
+test("a single-tab tablist stays put instead of wrapping out of range", () => {
+  assert.equal(nextTabIndex("ArrowRight", 0, 1), 0);
+  assert.equal(nextTabIndex("ArrowLeft", 0, 1), 0);
+});
+
+test("empty or out-of-range state yields no target", () => {
+  assert.equal(nextTabIndex("ArrowRight", 0, 0), null);
+  assert.equal(nextTabIndex("ArrowRight", 2, 2), null);
+  assert.equal(nextTabIndex("ArrowRight", -1, 2), null);
+});
+
+test("the wrap math generalizes beyond two tabs", () => {
+  assert.equal(nextTabIndex("ArrowRight", 2, 3), 0);
+  assert.equal(nextTabIndex("ArrowLeft", 0, 3), 2);
+  assert.equal(nextTabIndex("End", 1, 3), 2);
+});
