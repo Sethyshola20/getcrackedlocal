@@ -11,4 +11,5 @@ bin/
 .gocache/
 .gopath/
 web/.npm-cache/
+web/.browsers/
 .golangci-cache/

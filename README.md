@@ -85,19 +85,43 @@ npm run setup:runtimes                 # pulls golang:1.24, rust:1.85, gcc:14 on
 UNDERSTACK_RUNTIME_TESTS=1 go test -v ./internal/adapters/coderunner
 ```
 
+### Rendered smoke check
+
+`npm run ui:smoke` builds the server, boots it on an ephemeral port against a
+throwaway database, seeds a scratch account with graded and pending attempts,
+then drives real Chromium through every primary route in dark and light themes,
+asserting the rendered page: zero console errors, zero page errors, and the
+honest-render invariants — unpadded stat counts, `pending` chips and never
+`-N%`, the settings file input computed to `display:none` (the `[hidden]` law),
+aria-labelled library rows, token-driven theming. Assertions are structural;
+there are no screenshot diffs (see
+[docs/adr/003-browser-smoke-opt-in.md](docs/adr/003-browser-smoke-opt-in.md)).
+
+It is opt-in and not part of `npm test` or CI, because it needs a browser:
+
+```sh
+npm --prefix web install playwright-core                              # driver library
+cd web && PLAYWRIGHT_BROWSERS_PATH="$PWD/.browsers" npx playwright-core install chromium   # ~100 MB, once
+PLAYWRIGHT_BROWSERS_PATH=web/.browsers npm run ui:smoke
+```
+
+`PLAYWRIGHT_BROWSERS_PATH` may point anywhere (`web/.browsers` is gitignored);
+an existing Chrome for Testing works too via `CHROME_PATH=/path/to/... npm run
+ui:smoke`. Add `-- --shots out/ui-shots` for per-page screenshots.
+
 ## Architecture
 
 The composition root is `cmd/server/main.go`: it wires concrete adapters into use cases, with no global registry. Bounded contexts (`identity`, `curriculum`, `learning`, `workspace`) sit behind ports; SQLite, security, HTTP, catalog, and code-runner adapters surround them, and an attempt with its progress update commits in one transaction. [docs/architecture.md](docs/architecture.md) details the boundaries and transaction semantics. [docs/openapi.json](docs/openapi.json) describes the HTTP API — and `internal/adapters/httpapi/openapi_test.go` parses the real route table out of `server.go`, failing the suite if routes and spec drift apart, so the contract is enforced by tests rather than kept up by hand. `internal/architecture/dependencies_test.go` additionally rejects HTTP, SQL, and hashing dependencies in domain and application layers.
 
 ## Configuration
 
-| Variable            | Default               | Purpose                                               |
-| ------------------- | --------------------- | ----------------------------------------------------- |
-| `ADDR`              | `127.0.0.1:8080`      | Server listen address                                 |
-| `DATABASE_PATH`     | `data/understack.db`  | SQLite file location                                  |
-| `WEB_DIR`           | `web/dist`            | Built frontend directory                              |
-| `APP_ORIGIN`        | Vite dev origins      | Comma-separated additional trusted frontend origins   |
-| `APP_SECURE_COOKIE` | `false` on local HTTP | Set to `true` behind an HTTPS reverse proxy           |
+| Variable            | Default               | Purpose                                             |
+| ------------------- | --------------------- | --------------------------------------------------- |
+| `ADDR`              | `127.0.0.1:8080`      | Server listen address                               |
+| `DATABASE_PATH`     | `data/understack.db`  | SQLite file location                                |
+| `WEB_DIR`           | `web/dist`            | Built frontend directory                            |
+| `APP_ORIGIN`        | Vite dev origins      | Comma-separated additional trusted frontend origins |
+| `APP_SECURE_COOKIE` | `false` on local HTTP | Set to `true` behind an HTTPS reverse proxy         |
 
 A built deployment is one binary serving the frontend and API from the same origin: run it with `web/dist`, keep SQLite on persistent local storage, terminate TLS at your reverse proxy, and back up with a WAL-aware mechanism. Run a single instance against the local database; a shared network filesystem is not the intended model. Passwords are bcrypt-hashed, session tokens are random and stored hashed, cookies are HTTP-only with SameSite=Lax (30 days), sign-in attempts are rate-limited (429 with Retry-After after 25 attempts per 15 minutes per client IP), mutation origins are checked, and private history is scoped by the authenticated user. The rate limiter is in-process and resets on restart. Email verification and password recovery are not implemented — the included sign-in is for your personal workspace.
 
