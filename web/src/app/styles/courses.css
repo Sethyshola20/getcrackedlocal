@@ -10,7 +10,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px 20px;
-  color: #aaa;
+  color: var(--text-3);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -28,7 +28,7 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
-  color: #aaa;
+  color: var(--text-3);
   font-size: 11px;
 }
 .course-progress progress {
@@ -38,17 +38,17 @@
   border: 0;
   border-radius: 3px;
   overflow: hidden;
-  background: #333;
-  accent-color: #ddd;
+  background: var(--raised);
+  accent-color: var(--highlight);
 }
 .course-progress progress::-webkit-progress-bar {
-  background: #333;
+  background: var(--raised);
 }
 .course-progress progress::-webkit-progress-value {
-  background: #ddd;
+  background: var(--highlight);
 }
 .course-progress progress::-moz-progress-bar {
-  background: #ddd;
+  background: var(--highlight);
 }
 .course-heading {
   margin-top: 24px;
@@ -93,7 +93,7 @@
 .course-foundations ul,
 .course-objectives ul {
   padding-left: 18px;
-  color: #bdbdbd;
+  color: var(--text-3);
   line-height: 1.8;
   margin: 12px 0 0;
 }
@@ -104,7 +104,7 @@
 .course-foundations p,
 .course-syllabus > p,
 .course-practice p {
-  color: #aaa;
+  color: var(--text-3);
   line-height: 1.8;
   margin-top: 12px;
 }
@@ -132,12 +132,12 @@
   margin: 10px 0 8px;
 }
 .course-module-header p {
-  color: #aaa;
+  color: var(--text-3);
   line-height: 1.7;
 }
 .course-module-header > span {
   font-size: 11px;
-  color: #aaa;
+  color: var(--text-3);
   white-space: nowrap;
 }
 .course-lesson-list {
@@ -156,11 +156,11 @@
 }
 .course-lesson-list a:hover,
 .course-nav-module a:hover {
-  background: #ffffff06;
+  background: var(--hover);
 }
 .course-lesson-number {
   font-family: var(--mono);
-  color: #aaa;
+  color: var(--text-3);
   font-size: 12px;
   width: 22px;
   flex-shrink: 0;
@@ -177,12 +177,12 @@
 }
 .course-lesson-description > span {
   display: block;
-  color: #aaa;
+  color: var(--text-3);
   font-size: 11px;
   margin-top: 4px;
 }
 .course-lesson-meta {
-  color: #aaa;
+  color: var(--text-3);
   font-size: 11px;
   white-space: nowrap;
 }
@@ -218,7 +218,7 @@
 .course-nav-module h2 span {
   display: block;
   font-size: 10px;
-  color: #aaa;
+  color: var(--text-3);
   font-weight: 400;
 }
 .course-nav-module a {
@@ -227,19 +227,19 @@
   text-align: left;
   line-height: 1.7;
   font-size: 11px;
-  color: #b0b0b0;
+  color: var(--text-3);
   padding: 10px;
   border: 1px solid transparent;
   border-radius: 5px;
 }
 .course-nav-module a[aria-current="page"] {
-  color: #fff;
-  background: #252525;
-  border-color: #666;
+  color: var(--text);
+  background: var(--hover);
+  border-color: var(--dim);
 }
 .course-nav-number {
   font-family: var(--mono);
-  color: #aaa;
+  color: var(--text-3);
   min-width: 16px;
 }
 .course-article {
@@ -247,7 +247,7 @@
   max-width: 800px;
 }
 .course-objectives {
-  border-left: 2px solid #777;
+  border-left: 2px solid var(--dim);
   background: var(--panel);
   padding: 20px 24px;
   margin-bottom: 30px;
@@ -266,7 +266,7 @@
 .course-reading h2 {
   font-size: 20px;
   font-weight: 500;
-  color: #eee;
+  color: var(--text);
   letter-spacing: -0.4px;
   margin: 30px 0 15px;
 }
@@ -311,18 +311,18 @@
   gap: 12px;
   flex-wrap: wrap;
   margin-top: 32px;
-  border-top: 1px solid #333;
+  border-top: 1px solid var(--border);
   padding-top: 23px;
 }
 .course-completed {
   display: flex;
   align-items: center;
   gap: 7px;
-  color: #bbb;
+  color: var(--text-3);
   font-size: 12px;
 }
 .course-assessment-note {
-  color: #aaa;
+  color: var(--text-3);
   font-size: 11px;
   line-height: 1.8;
   margin-top: 14px;

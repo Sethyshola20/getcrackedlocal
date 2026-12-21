@@ -12,10 +12,19 @@ import {
   Check,
   LoaderCircle,
   LogOut,
+  Moon,
   Settings2,
+  Sun,
 } from "lucide-react";
 import { Button } from "../../shared/ui/Button";
 import { Empty } from "../../shared/ui/Empty";
+import {
+  applyTheme,
+  getTheme,
+  setTheme,
+  type Theme,
+} from "../../shared/storage/browser";
+import { cx } from "../../shared/lib/styles";
 
 export function SettingsPage() {
   const { data, refresh } = useWorkspace();
@@ -27,7 +36,13 @@ export function SettingsPage() {
     ),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [theme, setThemeState] = useState<Theme>(() => getTheme());
   const navigate = useNavigate();
+  function pickTheme(next: Theme) {
+    setThemeState(next);
+    setTheme(next);
+    applyTheme(next);
+  }
   async function save(e: FormEvent) {
     e.preventDefault();
     setBusy(true);
@@ -63,6 +78,31 @@ export function SettingsPage() {
       </div>
       {data.user ? (
         <div className="settings-panel">
+          <div className="settings-section">
+            <h2>Theme</h2>
+            <p>Light or dark, your call. It applies instantly and sticks.</p>
+            <div className="theme-toggle" role="group" aria-label="Color theme">
+              <button
+                type="button"
+                className={cx("theme-option", theme === "light" && "active")}
+                aria-pressed={theme === "light"}
+                onClick={() => pickTheme("light")}
+              >
+                <Sun size={15} />
+                Light
+              </button>
+              <button
+                type="button"
+                className={cx("theme-option", theme === "dark" && "active")}
+                aria-label="Dark theme"
+                aria-pressed={theme === "dark"}
+                onClick={() => pickTheme("dark")}
+              >
+                <Moon size={15} />
+                Dark
+              </button>
+            </div>
+          </div>
           <form onSubmit={save}>
             <div className="settings-section">
               <h2>Profile & practice</h2>

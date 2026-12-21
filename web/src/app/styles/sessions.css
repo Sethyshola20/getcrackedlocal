@@ -1,19 +1,19 @@
 .session-complete-hero {
   padding: 43px 30px;
   text-align: center;
-  border: 1px solid #4a4a4a;
+  border: 1px solid var(--border-strong);
   border-radius: 9px;
   background:
-    radial-gradient(ellipse at 50% 10%, #7e7e7e20, transparent 70%), #232323;
+    radial-gradient(ellipse at 50% 10%, #7e7e7e20, transparent 70%), var(--hover);
 }
 .session-complete-icon {
   display: grid;
   place-items: center;
   width: 66px;
   height: 66px;
-  background: #424242;
-  color: #dcdcdc;
-  border: 1px solid #717171;
+  background: var(--raised);
+  color: var(--text-2);
+  border: 1px solid var(--dim);
   border-radius: 17px;
   margin: 0 auto 25px;
 }
@@ -29,7 +29,7 @@
 }
 .session-complete-hero > p {
   margin: 13px auto 0;
-  color: #a6a6a6;
+  color: var(--text-3);
   font-size: 11px;
   line-height: 1.9;
   max-width: 440px;
@@ -41,7 +41,7 @@
   margin: 32px auto;
 }
 .session-totals > div {
-  border-right: 1px solid #494949;
+  border-right: 1px solid var(--border-strong);
   padding: 8px 15px;
 }
 .session-totals > div:last-child {
@@ -54,12 +54,12 @@
 }
 .session-totals small {
   font-size: 13px;
-  color: #a3a3a3;
+  color: var(--text-3);
 }
 .session-totals span {
   display: block;
   font-size: 9px;
-  color: #a3a3a3;
+  color: var(--text-3);
   margin-top: 8px;
 }
 .session-complete-actions {
@@ -69,7 +69,7 @@
   margin-top: 25px;
 }
 .session-guest button {
-  color: #dcdcdc;
+  color: var(--text-2);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -81,14 +81,14 @@
   align-items: center;
   gap: 15px;
   padding: 17px;
-  border-bottom: 1px solid #3f3f3f;
-  background: #252525;
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--hover);
 }
 .session-recap-row:last-child {
   border-bottom: 0;
 }
 .session-recap-row:hover {
-  background: #373737;
+  background: var(--raised);
 }
 .session-recap-row > div {
   flex: 1;
@@ -102,11 +102,11 @@
 .session-recap-row small {
   display: block;
   font-size: 8px;
-  color: #a0a0a0;
+  color: var(--text-3);
   margin-top: 5px;
 }
 .session-recap-row > svg {
-  color: #9a9a9a;
+  color: var(--muted);
 }
 @media (max-width: 760px) {
   .sidebar {

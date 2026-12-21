@@ -5,9 +5,9 @@
   margin-top: 30px;
 }
 .activity-panel {
-  border: 1px solid #414141;
+  border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background: #202020;
+  background: var(--panel2);
   padding: 23px;
 }
 .heatmap {
@@ -19,31 +19,31 @@
   margin-top: 23px;
 }
 .heatmap > div {
-  background: #373737;
-  border: 1px solid #474747;
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
   border-radius: 3px;
   aspect-ratio: 2.7;
 }
 .heatmap .some,
 .heatmap-legend .some {
-  background: #656565;
-  border-color: #7e7e7e;
+  background: var(--dim);
+  border-color: var(--muted);
 }
 .heatmap .more,
 .heatmap-legend .more {
-  background: #969696;
-  border-color: #a9a9a9;
+  background: var(--muted);
+  border-color: var(--text-3);
 }
 .heatmap .most,
 .heatmap-legend .most {
-  background: #cbcbcb;
-  border-color: #e6e6e6;
+  background: var(--text-2);
+  border-color: var(--highlight);
 }
 .heatmap-legend {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #959595;
+  color: var(--muted);
   font-size: 8px;
   margin-top: 17px;
 }
@@ -57,8 +57,8 @@
   width: 9px;
   height: 9px;
   border-radius: 2px;
-  background: #373737;
-  border: 1px solid #474747;
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
 }
 .mastery-grid {
   display: grid;
@@ -69,13 +69,13 @@
   display: flex;
   align-items: center;
   gap: 13px;
-  border: 1px solid #414141;
+  border: 1px solid var(--border-strong);
   border-radius: 5px;
   padding: 13px;
-  background: #222222;
+  background: var(--panel2);
 }
 .mastery-row:hover {
-  background: #313131;
+  background: var(--raised);
 }
 .mastery-row > div {
   flex: 1;
@@ -84,11 +84,11 @@
   display: block;
   font-size: 10px;
   font-weight: 450;
-  color: #c7c7c7;
+  color: var(--text-2);
 }
 .mastery-bar {
   height: 3px;
-  background: #454545;
+  background: var(--border-strong);
   border-radius: 3px;
   margin-top: 10px;
   overflow: hidden;
@@ -106,10 +106,10 @@
 }
 .mastery-row > span > small {
   font-size: 9px;
-  color: #919191;
+  color: var(--muted);
 }
 .history-list {
-  border: 1px solid #434343;
+  border: 1px solid var(--border-strong);
   border-radius: 6px;
   overflow: hidden;
 }
@@ -118,32 +118,32 @@
   align-items: center;
   gap: 14px;
   padding: 15px 18px;
-  border-bottom: 1px solid #404040;
+  border-bottom: 1px solid var(--border-strong);
   width: 100%;
-  background: #232323;
+  background: var(--hover);
   text-align: left;
 }
 .history-row:last-child {
   border-bottom: 0;
 }
 .history-row:hover {
-  background: #353535;
+  background: var(--raised);
 }
 .history-score {
   width: 37px;
   height: 33px;
   display: grid;
   place-items: center;
-  background: #373737;
-  border: 1px solid #5b5b5b;
+  background: var(--raised);
+  border: 1px solid var(--border-strong);
   border-radius: 5px;
-  color: #c1c1c1;
+  color: var(--text-2);
   font-size: 10px;
   flex-shrink: 0;
 }
 .history-score.good {
-  background: #464646;
-  color: #d9d9d9;
+  background: var(--border-strong);
+  color: var(--text-2);
 }
 .history-row > div:nth-child(2) {
   flex: 1;
@@ -152,21 +152,21 @@
 .history-row strong {
   font-size: 10px;
   font-weight: 450;
-  color: #cdcdcd;
+  color: var(--text-2);
   display: block;
 }
 .history-row > div > span {
   font-size: 8px;
-  color: #949494;
+  color: var(--muted);
   display: block;
   margin-top: 6px;
 }
 .history-row time {
   font-size: 8px;
-  color: #a6a6a6;
+  color: var(--text-3);
 }
 .history-row > svg {
-  color: #999999;
+  color: var(--muted);
 }
 .attempt-modal {
   max-width: 580px !important;
@@ -179,18 +179,18 @@
   margin-top: 9px;
 }
 .attempt-date {
-  color: #a5a5a5;
+  color: var(--text-3);
   font-size: 9px;
   margin-top: 13px;
 }
 .attempt-modal pre {
   padding: 17px;
-  background: #1d1d1d;
-  border: 1px solid #4d4d4d;
+  background: var(--panel);
+  border: 1px solid var(--border-strong);
   border-radius: 5px;
   white-space: pre-wrap;
   line-height: 1.9;
-  color: #c7c7c7;
+  color: var(--text-2);
   max-height: 300px;
   overflow: auto;
   font-size: 10px;
@@ -198,13 +198,13 @@
 }
 .settings-panel {
   max-width: 700px;
-  border: 1px solid #454545;
+  border: 1px solid var(--border-strong);
   border-radius: 7px;
-  background: #262626;
+  background: var(--hover);
 }
 .settings-section {
   padding: 27px;
-  border-bottom: 1px solid #464646;
+  border-bottom: 1px solid var(--border-strong);
 }
 .settings-section:last-child {
   border-bottom: 0;
@@ -212,19 +212,19 @@
 .settings-section h2 {
   font-size: 16px;
   font-weight: 450;
-  color: #dbdbdb;
+  color: var(--text-2);
   letter-spacing: -0.3px;
 }
 .settings-section p {
   font-size: 10px;
   line-height: 1.8;
-  color: #9d9d9d;
+  color: var(--muted);
   margin: 8px 0 24px;
 }
 .settings-section label {
   display: block;
   font-size: 10px;
-  color: #b7b7b7;
+  color: var(--text-3);
   margin-top: 19px;
 }
 .settings-section input,
@@ -233,17 +233,17 @@
   display: block;
   width: 100%;
   height: 41px;
-  border: 1px solid #575757;
+  border: 1px solid var(--border-strong);
   border-radius: 5px;
-  background: #1e1e1e;
-  color: #dadada;
+  background: var(--panel);
+  color: var(--text-2);
   font-size: 11px;
   padding: 10px 12px;
   margin-top: 8px;
 }
 .settings-section input:disabled {
-  background: #2c2c2c;
-  color: #848484;
+  background: var(--hover);
+  color: var(--muted);
 }
 .settings-fields {
   display: grid;
@@ -264,9 +264,36 @@
   display: flex;
   gap: 9px;
   align-items: center;
-  color: #bdbdbd;
+  color: var(--text-3);
   font-size: 10px;
 }
 .logout-button:hover {
-  color: #e0e0e0;
+  color: var(--text);
+}
+.theme-toggle {
+  display: inline-flex;
+  gap: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 5px;
+  padding: 3px;
+  margin-top: 19px;
+}
+.theme-toggle > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  padding: 8px 14px;
+  border-radius: 4px;
+  color: var(--text-3);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+.theme-toggle > button:hover {
+  color: var(--text);
+}
+.theme-toggle > button.active {
+  background: var(--highlight);
+  color: var(--on-highlight);
 }
