@@ -20,7 +20,7 @@ One binary serves the API and the built frontend from a single origin; state is 
 - **Code questions in Go, Rust, and C++** compile and run in disposable Docker containers: no network, read-only root filesystem, dropped capabilities, unprivileged user, CPU, memory, process, and output limits, a 20-second cap, two executions at a time (`internal/adapters/coderunner/docker.go`). A run never reveals the solution or records an attempt; rubric reflection still decides saved progress.
 - **Private notes and bookmarks** per question, stored on your account (`PUT/DELETE /api/questions/{id}/note`, `PUT /api/questions/{id}/bookmark`).
 - **Keyboard practice**: `1-9` selects an option, `Enter` submits, `j`/`k` navigate; shortcuts stay out of text fields and editors (`web/src/features/practice/keyboard.ts`).
-- **Study beside the bank**: 12 structured curricula (192 lessons, 48 modules — four progressive modules per course, with prerequisites, outcomes, worked examples, exercises, reading, linked practice, and a capstone), four guided paths, a searchable library, global question search, and shareable lesson URLs with per-course completion. Completion is self-reported, reversible, and does not award XP or mastery (`internal/adapters/catalog/courses/`, `internal/adapters/catalog/paths.json`, `docs/curriculum.md`).
+- **Study beside the bank**: 12 structured curricula (192 lessons, 48 modules — four progressive modules per course, with prerequisites, outcomes, worked examples, exercises, reading, linked practice, and a capstone), four guided paths, a searchable library, global search across questions, your notes, and lesson titles/summaries with deep lesson links, a "Taught in" cross-link from every question to its teaching lesson (with a revisit action after failed assessments), and shareable lesson URLs with per-course completion. Completion is self-reported, reversible, and does not award XP or mastery (`internal/adapters/catalog/courses/`, `internal/adapters/catalog/paths.json`, `docs/curriculum.md`).
 
 ### Review
 
@@ -36,12 +36,15 @@ One binary serves the API and the built frontend from a single origin; state is 
 - A 90-day activity map, streaks in your IANA time zone (active if you practiced today or yesterday), a daily question goal, and per-topic mastery (`internal/learning/domain/activity.go`).
 - Knowledge map on the overview: a mastery bar per topic, the weakest question, and one deterministic focus suggestion (`web/src/features/overview/knowledge.ts`).
 - Session history groups attempts by day with topic and score-band filters and pages older attempts in from the server by cursor (`web/src/features/history/`).
+- **Continue where you left off**: the overview keeps a bar for your last question — linked plain, or back into your live session queue, never a dead link if the question left the bank (`web/src/features/overview/continue.ts`).
+- **Honest milestones**: rung celebrations surface only while fresh (less than 20% of the gap traveled to the next rung), a fully cleared topic is marked in the knowledge map, and a fresh learner with scattered practice sees no celebration at all (`web/src/features/overview/milestones.ts`).
+- **Practice rhythm**: best hour, strongest format, and median answer time computed over the last 90 days — the card stays silent under 5 samples rather than inventing a pattern (`web/src/features/history/rhythm.ts`).
 - A getting-started checklist derives each step from real workspace state — first answer, first note, second answer, two-day streak — and disappears once complete (`web/src/features/overview/onboarding.ts`).
 
 ### Data
 
 - **JSON export** of your account, progress, attempts, lesson progress, and notes (`GET /api/export`).
-- **Anki CSV deck** of the whole question bank — practice material only, no learner state (`GET /api/export/anki.csv`).
+- **Anki CSV deck** of the whole question bank, or scoped to one topic with `GET /api/export/anki.csv?topic=…` — practice material only, no learner state (`internal/adapters/httpapi/anki.go`).
 - **Additive import** of an exported file into the signed-in account, with a receipt naming exactly what was restored and what was skipped (`POST /api/import`).
 - **Workspace**: a command palette (⌘K) for sessions, navigation, search, and theme; a shortcuts overlay (Shift+/); answer drafts in session storage and a browser-local scratchpad; light and dark themes that follow the OS until pinned (`web/src/features/palette/`, `web/src/app/layout/shortcuts.ts`, `web/src/shared/storage/browser.ts`). Scratchpad notes stay in that browser and are not part of the server export.
 
