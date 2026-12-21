@@ -9,11 +9,9 @@ import { go } from "@codemirror/lang-go";
 import { rust } from "@codemirror/lang-rust";
 import {
   bracketMatching,
-  HighlightStyle,
   indentOnInput,
-  syntaxHighlighting,
 } from "@codemirror/language";
-import { EditorState } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import {
   drawSelection,
   EditorView,
@@ -21,7 +19,6 @@ import {
   keymap,
   lineNumbers,
 } from "@codemirror/view";
-import { tags } from "@lezer/highlight";
 import {
   FlaskConical,
   LoaderCircle,
@@ -35,6 +32,11 @@ import type { Question } from "../../entities/curriculum/model";
 import { tabStorage } from "../../shared/storage/browser";
 import type { RunResult } from "./api";
 import { practiceApi } from "./api";
+import {
+  buildEditorTheme,
+  buildSyntaxHighlight,
+  useDocumentTheme,
+} from "./editorTheme";
 
 function SourceEditor({
   value,
@@ -51,6 +53,8 @@ function SourceEditor({
   const editor = useRef<EditorView | null>(null);
   const change = useRef(onChange);
   change.current = onChange;
+  const theme = useDocumentTheme();
+  const themeCompartment = useRef(new Compartment()).current;
   useEffect(() => {
     if (!host.current) return;
     const view = new EditorView({
@@ -64,17 +68,6 @@ function SourceEditor({
           highlightActiveLine(),
           bracketMatching(),
           indentOnInput(),
-          syntaxHighlighting(
-            HighlightStyle.define([
-              { tag: tags.keyword, color: "#c8a8e9" },
-              { tag: [tags.string, tags.character], color: "#b7ce9d" },
-              { tag: [tags.number, tags.bool, tags.null], color: "#e7b88a" },
-              { tag: tags.comment, color: "#999f9a", fontStyle: "italic" },
-              { tag: [tags.typeName, tags.className], color: "#e3cf9b" },
-              { tag: tags.function(tags.variableName), color: "#a5c8eb" },
-              { tag: tags.meta, color: "#b1bbc8" },
-            ]),
-          ),
           language === "go" ? go() : language === "rust" ? rust() : cpp(),
           keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
           EditorView.contentAttributes.of({
@@ -84,43 +77,10 @@ function SourceEditor({
           EditorView.updateListener.of((update) => {
             if (update.docChanged) change.current(update.state.doc.toString());
           }),
-          EditorView.theme(
-            {
-              "&": {
-                backgroundColor: "#191919",
-                color: "#dedede",
-                fontSize: "13px",
-              },
-              ".cm-content": {
-                fontFamily: "var(--mono)",
-                padding: "16px 0",
-                minHeight: "340px",
-                caretColor: "#e8e8e8",
-              },
-              ".cm-scroller": {
-                overflow: "auto",
-                maxHeight: "560px",
-                lineHeight: "1.7",
-              },
-              ".cm-gutters": {
-                backgroundColor: "#191919",
-                color: "#777",
-                borderRight: "1px solid #303030",
-              },
-              ".cm-activeLine, .cm-activeLineGutter": {
-                backgroundColor: "#ffffff06",
-              },
-              "&.cm-focused .cm-selectionBackground, .cm-selectionBackground": {
-                backgroundColor: "#55555588 !important",
-              },
-              ".cm-cursor": { borderLeftColor: "#eee" },
-              "&.cm-focused": {
-                outline: "2px solid #999",
-                outlineOffset: "-2px",
-              },
-            },
-            { dark: true },
-          ),
+          themeCompartment.of([
+            buildEditorTheme(theme),
+            buildSyntaxHighlight(theme),
+          ]),
         ],
       }),
     });
@@ -131,7 +91,18 @@ function SourceEditor({
     };
     // The external-value effect below synchronizes resets without rebuilding the editor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language, label]);
+  }, [language, label, themeCompartment]);
+  // Live palette swap on theme change: reconfigure the compartment, no remount.
+  useEffect(() => {
+    const view = editor.current;
+    if (view)
+      view.dispatch({
+        effects: themeCompartment.reconfigure([
+          buildEditorTheme(theme),
+          buildSyntaxHighlight(theme),
+        ]),
+      });
+  }, [theme, themeCompartment]);
   useEffect(() => {
     const view = editor.current;
     if (view && view.state.doc.toString() !== value)
