@@ -63,7 +63,9 @@ export function QuestionPage() {
     ids,
     index,
     nextID,
+    prevID,
     next,
+    prev,
     retry,
   } = workspace;
   const { dialog } = useOverlays();
@@ -102,12 +104,31 @@ export function QuestionPage() {
         // Mirrors the "Next question" button, which is disabled until assessed.
         e.preventDefault();
         next();
+        return;
       }
-      // "prev": the workspace only exposes forward navigation, so k/p is a no-op.
+      if (shortcut.type === "prev" && prevID) {
+        // Backward is a view movement, not progress: allowed even before
+        // answering, so only the shared gates above (typing, dialog, a
+        // submit in flight) apply — not the assessed requirement of next.
+        e.preventDefault();
+        prev();
+      }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [q, dialog, submitting, feedback, assessed, choices, setChoices, submit, next]);
+  }, [
+    q,
+    dialog,
+    submitting,
+    feedback,
+    assessed,
+    choices,
+    setChoices,
+    submit,
+    next,
+    prev,
+    prevID,
+  ]);
   if (!q)
     return error ? (
       <Empty
@@ -275,7 +296,7 @@ export function QuestionPage() {
                 margin: "10px 0 0",
               }}
             >
-              1-9 select · enter submit · j next
+              1-9 select · enter submit · j/k navigate
             </p>
           )}
           {error && (

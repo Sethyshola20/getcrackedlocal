@@ -16,3 +16,19 @@ export function applyChoiceSelection(
     ? choices.filter((c) => c !== index)
     : [...choices, index];
 }
+
+// Pure queue navigation shared by the workspace's next()/prev() so forward
+// and backward movement resolve the same list the same way. An id missing
+// from the queue counts as "before it all" and yields the first question;
+// the ends (past the last, before the first) yield null.
+export function queueNext(ids: string[], current: string): string | null {
+  const index = ids.indexOf(current);
+  if (index === -1) return ids[0] ?? null;
+  return index + 1 < ids.length ? ids[index + 1] : null;
+}
+
+export function queuePrev(ids: string[], current: string): string | null {
+  const index = ids.indexOf(current);
+  if (index === -1) return ids[0] ?? null;
+  return index > 0 ? ids[index - 1] : null;
+}

@@ -1,6 +1,6 @@
 import { readSession } from "../sessions/storage";
 import { practiceApi } from "./api";
-import { reflectionScore } from "./model";
+import { queueNext, queuePrev, reflectionScore } from "./model";
 import { practiceStorage } from "./storage";
 
 import { useEffect, useRef, useState } from "react";
@@ -163,7 +163,10 @@ export function useQuestionWorkspace() {
       ? queue
       : data.questions.filter((v) => v.topic === q?.topic).map((v) => v.id));
   const index = ids.indexOf(id);
-  const nextID = ids[index + 1];
+  // Pure queue math (model.ts). A question outside the resolved queue keeps
+  // next()'s fall-through below (session-complete toast / path / library).
+  const nextID = index >= 0 ? queueNext(ids, id) : null;
+  const prevID = index >= 0 ? queuePrev(ids, id) : null;
   const next = () => {
     if (nextID) {
       navigate(
@@ -175,6 +178,14 @@ export function useQuestionWorkspace() {
       );
       navigate("/session/complete");
     } else navigate(path ? "/paths/" + path.id : "/questions");
+  };
+  const prev = () => {
+    // Backward is a view movement, not progress: it only changes the URL and
+    // never touches session storage. At the first question it is a no-op.
+    if (!prevID) return;
+    navigate(
+      `/questions/${prevID}${path ? "?path=" + path.id : sessionActive ? "?session=1" : ""}`,
+    );
   };
   function retry() {
     setFeedback(null);
@@ -215,7 +226,9 @@ export function useQuestionWorkspace() {
     ids,
     index,
     nextID,
+    prevID,
     next,
+    prev,
     retry,
   };
 }
