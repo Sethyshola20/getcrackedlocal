@@ -30,7 +30,7 @@ func testApp(t *testing.T) *fixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { a.DB.Close() })
+	t.Cleanup(func() { _ = a.DB.Close() })
 	return a
 }
 func request(t *testing.T, a *fixture, method, path string, body any, cookie *http.Cookie) *httptest.ResponseRecorder {
@@ -292,12 +292,14 @@ func TestDatabaseSurvivesReopen(t *testing.T) {
 	}
 	cookie := account(t, a, "persistent@example.test")
 	_ = request(t, a, "POST", "/api/questions/rust-borrow/attempt", map[string]any{"choices": []int{1}}, cookie)
-	a.DB.Close()
+	if err := a.DB.Close(); err != nil {
+		t.Fatal(err)
+	}
 	b, err := newTestFixture(path, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer b.DB.Close()
+	defer func() { _ = b.DB.Close() }()
 	p, err := b.loadProgress(1)
 	if err != nil || p["rust-borrow"].BestScore != 100 {
 		t.Fatal("progress did not survive restart")
@@ -329,12 +331,12 @@ func newTestFixture(path, web string) (*fixture, error) {
 	}
 	cat, err := catalog.New()
 	if err != nil {
-		store.Close()
+		_ = store.Close()
 		return nil, err
 	}
 	passwords, err := security.NewPasswords()
 	if err != nil {
-		store.Close()
+		_ = store.Close()
 		return nil, err
 	}
 	clock := platform.Clock{}
@@ -344,7 +346,7 @@ func newTestFixture(path, web string) (*fixture, error) {
 	server := New(identity, practice, queries, curriculumapp.New(cat), Config{WebDir: web})
 	inspection, err := sql.Open("sqlite", path)
 	if err != nil {
-		store.Close()
+		_ = store.Close()
 		return nil, err
 	}
 	return &fixture{DB: &fixtureDB{inspection, store}, store: store, handler: server.Handler()}, nil

@@ -29,7 +29,7 @@ func Open(path string) (*Store, error) {
 	}
 	db.SetMaxOpenConns(1)
 	if _, err = db.Exec(schema); err != nil {
-		db.Close()
+		_ = db.Close()
 		return nil, fmt.Errorf("migrate sqlite: %w", err)
 	}
 	// schema.sql only creates missing tables, so columns added after the first
@@ -52,7 +52,9 @@ func ensureColumn(db *sql.DB, table, column, definition string) error {
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
+	// The scan and rows.Err() failures are returned below; a deferred Close
+	// failure could only mask them.
+	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var cid int
 		var name, kind string

@@ -44,7 +44,9 @@ func (r *LearningRepository) Attempts(ctx context.Context, user domain.LearnerID
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	// The row-level error is returned below (scan failure or rows.Err()); a
+	// Close failure in this defer could only mask it, so ignoring is correct.
+	defer func() { _ = rows.Close() }()
 	result := []domain.Attempt{}
 	for rows.Next() {
 		a, err := scanAttempt(rows)
@@ -73,7 +75,7 @@ func (r *LearningRepository) Progress(ctx context.Context, user domain.LearnerID
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	result := []domain.Progress{}
 	for rows.Next() {
 		p, err := scanProgress(rows)
@@ -89,7 +91,7 @@ func (r *LearningRepository) ActivitySince(ctx context.Context, user domain.Lear
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	result := []time.Time{}
 	for rows.Next() {
 		var value string
@@ -109,7 +111,7 @@ func (r *LearningRepository) Lessons(ctx context.Context, user domain.LearnerID)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	result := []domain.LessonProgress{}
 	for rows.Next() {
 		p := domain.LessonProgress{LearnerID: user}
@@ -130,7 +132,7 @@ func (r *LearningRepository) Notes(ctx context.Context, user domain.LearnerID) (
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
+	defer func() { _ = rows.Close() }()
 	result := []domain.Note{}
 	for rows.Next() {
 		n := domain.Note{LearnerID: user}
@@ -151,7 +153,9 @@ func (r *LearningRepository) WithinTransaction(ctx context.Context, fn func(app.
 	if err != nil {
 		return err
 	}
-	defer tx.Rollback()
+	// Rollback after a successful Commit is a no-op (ErrTxDone), so the
+	// deferred error is meaningless once fn succeeded.
+	defer func() { _ = tx.Rollback() }()
 	if err = fn(&learningTransaction{tx}); err != nil {
 		return err
 	}

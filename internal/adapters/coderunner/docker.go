@@ -49,18 +49,18 @@ func (b *cappedBuffer) Write(p []byte) (int, error) {
 func (d *Docker) Run(ctx context.Context, request execution.Request) (execution.Result, error) {
 	lang, ok := languages[request.Language]
 	if !ok || (request.Mode != "run" && request.Mode != "test") {
-		return execution.Result{}, errors.New("Unsupported runtime or action.")
+		return execution.Result{}, errors.New("unsupported runtime or action")
 	}
 	select {
 	case d.slots <- struct{}{}:
 		defer func() { <-d.slots }()
 	default:
-		return execution.Result{}, errors.New("Both runtimes are busy. Try again shortly.")
+		return execution.Result{}, errors.New("both runtimes are busy; try again shortly")
 	}
 	check, cancelCheck := context.WithTimeout(ctx, 3*time.Second)
 	defer cancelCheck()
 	if err := exec.CommandContext(check, "docker", "image", "inspect", lang.image).Run(); err != nil {
-		return execution.Result{}, fmt.Errorf("Runtime unavailable. Start Docker and run npm run setup:runtimes to install the language images.")
+		return execution.Result{}, fmt.Errorf("runtime unavailable; start Docker and run npm run setup:runtimes to install the language images")
 	}
 	var source bytes.Buffer
 	archive := tar.NewWriter(&source)

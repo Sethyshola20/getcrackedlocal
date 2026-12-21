@@ -1,0 +1,23 @@
+# Minimal, honest gate: the requested linters, pinned explicitly, defaults
+# otherwise. Issue caps are lifted (0 = unlimited) so repeated findings are
+# never hidden behind max-same-issues; no files or paths are excluded.
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - staticcheck
+    - govet
+    - ineffassign
+
+formatters:
+  enable:
+    - gofmt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

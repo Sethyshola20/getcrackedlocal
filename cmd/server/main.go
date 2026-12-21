@@ -38,7 +38,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer store.Close()
+	defer func() {
+		if err := store.Close(); err != nil {
+			log.Printf("close sqlite store: %v", err)
+		}
+	}()
 	content, err := catalog.New()
 	if err != nil {
 		log.Fatal(err)

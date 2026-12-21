@@ -12,7 +12,7 @@ func TestCurriculumAPIAndCompletionSurviveRestart(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { a.DB.Close() })
+	t.Cleanup(func() { _ = a.DB.Close() })
 	owner := account(t, a, "learner@example.test")
 	other := account(t, a, "other-learner@example.test")
 	w := request(t, a, "GET", "/api/bootstrap", nil, nil)
@@ -64,12 +64,14 @@ func TestCurriculumAPIAndCompletionSurviveRestart(t *testing.T) {
 	if w.Code != 404 {
 		t.Fatal("unknown lesson accepted")
 	}
-	a.DB.Close()
+	if err := a.DB.Close(); err != nil {
+		t.Fatal(err)
+	}
 	reopened, err := newTestFixture(path, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer reopened.DB.Close()
+	defer func() { _ = reopened.DB.Close() }()
 	w = request(t, reopened, "GET", "/api/bootstrap", nil, owner)
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &bootstrap) != nil || len(bootstrap.LessonProgress) != 3 {
 		t.Fatalf("completion did not survive restart: %s", w.Body.String())
