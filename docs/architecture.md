@@ -29,4 +29,6 @@ Run `go test ./internal/... ./cmd/...`. The architecture test rejects HTTP, SQL,
 
 docs/openapi.json describes the API; internal/adapters/httpapi/openapi_test.go fails if routes and spec drift apart.
 
+Decision records: [docs/adr/](adr/) — ADR 001 records why the app ships no PWA/offline shell until it has a deployment surface.
+
 Content status: 360 original questions (30 per topic) and 12 courses with 16 lessons each (192 total). Each course has prerequisites, outcomes, four ordered modules, concept lessons, applied workshops, and one final capstone. Courses are embedded from `internal/adapters/catalog/courses/<topic>.json`. Validation checks unique identifiers, stage order, module membership, final-project placement, and complete same-topic practice coverage. Course summaries omit reading bodies from bootstrap; the course endpoint returns full content. Stable original lesson IDs preserve existing completion records. See [the curriculum guide](curriculum.md).
