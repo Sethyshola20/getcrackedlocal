@@ -4,12 +4,14 @@ import {
   BookOpen,
   Command,
   Search,
+  StickyNote,
 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Difficulty } from "../../entities/curriculum/Difficulty";
 import { formats } from "../../entities/curriculum/labels";
 import { Modal } from "../../shared/ui/Modal";
+import { filterNotes, mergeResults } from "./model";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 
 export function SearchModal({ close }: { close: () => void }) {
@@ -25,6 +27,15 @@ export function SearchModal({ close }: { close: () => void }) {
           .includes(text.toLowerCase()),
     )
     .slice(0, 7);
+  // Supporting material: matched notes rank after the questions above, capped
+  // by mergeResults. Notes whose question no longer exists in the catalog are
+  // skipped silently — they have no title to show.
+  const notes = mergeResults(
+    results,
+    filterNotes(data.notes, text).filter((note) =>
+      data.questions.some((q) => q.id === note.questionId),
+    ),
+  ).notes;
   return (
     <Modal close={close} className="search-modal" label="Search the library">
       <div className="global-search">
@@ -69,6 +80,44 @@ export function SearchModal({ close }: { close: () => void }) {
             No questions match yet. Try “memory”, “Go”, or “cache”.
           </p>
         )}
+        {notes.length > 0 && (
+          <>
+            <div
+              className="search-section-label"
+              style={{ padding: "14px 12px 4px" }}
+            >
+              YOUR NOTES
+            </div>
+            {notes.map(({ questionId, snippet }) => (
+              <button
+                key={"note-" + questionId}
+                onClick={() => {
+                  close();
+                  navigate("/questions/" + questionId);
+                }}
+              >
+                <span className="global-result-icon">
+                  <StickyNote size={17} />
+                </span>
+                <span>
+                  <strong>
+                    {data.questions.find((q) => q.id === questionId)?.title}
+                  </strong>
+                  <small
+                    style={{
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {snippet}
+                  </small>
+                </span>
+                <ArrowUpRight size={15} />
+              </button>
+            ))}
+          </>
+        )}
       </div>
       <div className="search-foot">
         <span>
@@ -80,7 +129,7 @@ export function SearchModal({ close }: { close: () => void }) {
             navigate("/questions?q=" + encodeURIComponent(text));
           }}
         >
-          Search the full library <ArrowRight size={13} />
+          Search the questions in the library <ArrowRight size={13} />
         </button>
       </div>
     </Modal>
