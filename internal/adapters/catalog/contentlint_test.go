@@ -13,11 +13,11 @@ package catalog
 //     compared. A check that fires on legitimate content would get deleted,
 //     so the normalizer prefers skipping a hard case over guessing.
 //
-//   - Proven bite. Every check is a pure function over []domain.Question, and
-//     each one is paired with mutations that corrupt a fixture question in
-//     memory: the check must flag the corrupted copy while staying silent on
-//     the pristine one. A check that cannot be proven to bite has no place
-//     here.
+//   - Proven bite. Every check is a pure function over the loaded content (the
+//     question bank, and for the lesson-coverage check the courses too), and
+//     each one is paired with mutations that corrupt an in-memory copy: the
+//     check must flag the corrupted input while staying silent on the pristine
+//     one. A check that cannot be proven to bite has no place here.
 //
 // Invariants already asserted by TestQuestionBankCoverage (hint/rubric/tag
 // pairwise distinctness and non-emptiness, exactly two hints, at least one
@@ -253,6 +253,31 @@ func checkQuestionStructure(bank []domain.Question) []finding {
 	return out
 }
 
+// checkLessonCoverage asserts that every question in the bank is referenced by
+// at least one lesson's QuestionIDs across all courses — the permanent form of
+// the wave-15 audit claim that 360/360 questions are taught. The invariant
+// spans the bank and the courses, so the check needs both inputs: a bank
+// question no lesson references has no teaching path to it. (catalog.Validate
+// already rejects the converse — lesson references to missing or cross-topic
+// questions — so together the two directions keep bank and lessons closed.)
+func checkLessonCoverage(bank []domain.Question, courses []domain.Course) []finding {
+	taught := map[domain.QuestionID]int{}
+	for _, course := range courses {
+		for _, lesson := range course.Lessons {
+			for _, id := range lesson.QuestionIDs {
+				taught[id]++
+			}
+		}
+	}
+	var out []finding
+	for _, q := range bank {
+		if taught[q.ID] == 0 {
+			out = append(out, finding{q.ID, "question-taught-by-no-lesson", "not referenced by any lesson's questionIds"})
+		}
+	}
+	return out
+}
+
 func TestContentIntegrity(t *testing.T) {
 	c, err := New()
 	if err != nil {
@@ -279,6 +304,17 @@ func TestContentIntegrity(t *testing.T) {
 			}
 		})
 	}
+
+	// The lesson-coverage invariant spans the bank and the courses, so its
+	// check takes both inputs and runs outside the per-question table above.
+	t.Run("every question is taught by at least one lesson", func(t *testing.T) {
+		uncovered := map[domain.QuestionID]bool{}
+		for _, f := range checkLessonCoverage(bank, c.Courses()) {
+			uncovered[f.question] = true
+			t.Errorf("%s: %s: %s", f.check, f.question, f.detail)
+		}
+		t.Logf("lesson coverage: %d/%d questions referenced by at least one lesson", len(bank)-len(uncovered), len(bank))
+	})
 
 	// HONESTY RULE: every check must be shown to bite. Each scenario loads the
 	// real bank, corrupts one question in memory, and requires the check to
@@ -354,4 +390,37 @@ func TestContentIntegrity(t *testing.T) {
 			}
 		})
 	}
+
+	// The coverage check bites from the lessons side: renaming every
+	// reference to one taught question inside an in-memory copy of the
+	// courses must leave exactly that question as the sole finding, while the
+	// pristine courses stay clean — so the failure is attributable to the
+	// corruption and nothing else.
+	t.Run("renaming a lesson's question reference is flagged", func(t *testing.T) {
+		pristine := c.Courses()
+		if findings := checkLessonCoverage(bank, pristine); len(findings) != 0 {
+			t.Fatalf("check flags the pristine courses, so the mutation proves nothing: %+v", findings)
+		}
+		broken := c.Courses()
+		var renamed domain.QuestionID
+		for ci := range broken {
+			for li := range broken[ci].Lessons {
+				for k, id := range broken[ci].Lessons[li].QuestionIDs {
+					if renamed == "" {
+						renamed = id
+					}
+					if id == renamed {
+						broken[ci].Lessons[li].QuestionIDs[k] = "ghost-question-no-lesson-teaches"
+					}
+				}
+			}
+		}
+		if renamed == "" {
+			t.Fatal("no lesson references any question; there is nothing to mutate")
+		}
+		findings := checkLessonCoverage(bank, broken)
+		if len(findings) != 1 || findings[0].question != renamed {
+			t.Fatalf("renaming %s must flag exactly it; got %+v", renamed, findings)
+		}
+	})
 }

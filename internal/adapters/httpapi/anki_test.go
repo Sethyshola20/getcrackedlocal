@@ -68,6 +68,11 @@ func TestAnkiDeckTopicScope(t *testing.T) {
 		if ct := resp.Header.Get("Content-Type"); ct != "text/csv; charset=utf-8" {
 			t.Fatalf("unexpected content type: %s", ct)
 		}
+		// A browser must never replay a cached scoped deck after the learner
+		// switches topics, so the response must forbid caching outright.
+		if cc := resp.Header.Get("Cache-Control"); cc != "no-store" {
+			t.Fatalf("scoped deck must not be cacheable; got Cache-Control: %q", cc)
+		}
 		rows, err := csv.NewReader(strings.NewReader(body)).ReadAll()
 		if err != nil {
 			t.Fatal(err)

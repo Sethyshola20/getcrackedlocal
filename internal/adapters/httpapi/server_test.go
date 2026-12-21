@@ -274,6 +274,9 @@ func TestOriginProtectionAndExport(t *testing.T) {
 	if w.Code != 200 || !strings.Contains(w.Header().Get("Content-Disposition"), "attachment") {
 		t.Fatal("export unavailable")
 	}
+	if w.Header().Get("Cache-Control") != "no-store" {
+		t.Fatal("export response must not be cacheable")
+	}
 	if strings.Contains(w.Body.String(), "password_hash") || strings.Contains(w.Body.String(), "token_hash") {
 		t.Fatal("export contains authentication secrets")
 	}

@@ -48,5 +48,8 @@ func (s *Server) export(w http.ResponseWriter, r *http.Request) {
 		attempts = append(attempts, attemptView(a, q))
 	}
 	w.Header().Set("Content-Disposition", `attachment; filename="understack-progress.json"`)
+	// Same belt as the Anki export: this snapshot is one account's private
+	// data and must never be served from a cache.
+	w.Header().Set("Cache-Control", "no-store")
 	write(w, 200, map[string]any{"exportedAt": formatTime(result.ExportedAt), "user": userView(&result.User), "progress": progressView(result.Progress), "attempts": attempts, "lessonProgress": lessonsView(result.Lessons), "notes": notesView(result.Notes)})
 }

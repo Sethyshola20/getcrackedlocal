@@ -34,6 +34,10 @@ func (s *Server) exportAnki(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Content-Type", "text/csv; charset=utf-8")
 	w.Header().Set("Content-Disposition", `attachment; filename="understack-anki.csv"`)
+	// Belt over the middleware's blanket /api/ no-store: the deck must never
+	// be cacheable even if that blanket is narrowed later, because a stale
+	// scoped deck is exactly the failure this header exists to prevent.
+	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(http.StatusOK)
 	deck := csv.NewWriter(w)
 	_ = deck.Write([]string{"Front", "Back", "Tags"})
