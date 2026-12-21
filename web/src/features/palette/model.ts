@@ -1,4 +1,5 @@
 import type { Bootstrap } from "../workspace/model";
+import { courseUrl } from "../courses/links.ts";
 
 /** Icon name resolved to a lucide component by the palette UI (kept as a
  * plain string so this module stays pure and unit-testable in node). */
@@ -179,6 +180,21 @@ export function buildCommands(data: Bootstrap): Command[] {
       icon: "library",
       kind: "navigate",
       to: `/questions?topic=${topic.id}`,
+    });
+  // Courses sit directly after topics: both are content-entry jumps that
+  // trail the generic nav pages, and the ordering follows the product's
+  // drill-first stance — topics (practice entry) before courses
+  // (curriculum entry). The loop is the guard: no courses → no actions.
+  for (const course of data.courses)
+    commands.push({
+      id: `course-${course.id}`,
+      label: course.title,
+      keywords: [course.title, course.topic].map((part) =>
+        part.toLowerCase(),
+      ),
+      icon: "courses",
+      kind: "navigate",
+      to: courseUrl(course.id),
     });
   commands.push({
     id: "theme",

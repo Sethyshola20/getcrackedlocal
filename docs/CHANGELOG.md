@@ -4,6 +4,11 @@ All notable changes to Understack are documented in this file. The format follow
 
 ## [Unreleased]
 
+### Wave 14 — Search reaches the curriculum (2026-12-21)
+
+- **Added** Lessons are now a search tier: the modal searches lesson titles and summaries (bodies are deliberately not in the bootstrap payload) and deep-links straight into the lesson. The count label says "N QUESTION MATCHES" because it still counts only questions (`web/src/features/search/model.ts`).
+- **Added** Every course is one ⌘K action away — per-course jumps join the topics in the command palette, with the URL shapes for courses and lessons now shared in one module (`web/src/features/courses/links.ts`).
+
 ### Wave 13 — The returning learner's loop, closed (2026-12-21)
 
 - **Added** The overview greets a returning learner with a "Continue where you left off" bar: the question you last practiced, linked plain or back into your live session — and never a dead link if the question has left the bank (`web/src/features/overview/continue.ts`).

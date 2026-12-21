@@ -1,12 +1,10 @@
 import { ArrowLeft, ArrowRight, BookOpen, Check, Clock } from "lucide-react";
 import Markdown from "react-markdown";
 import { Link, useParams } from "react-router-dom";
-import type { Course } from "../../entities/curriculum/model";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { useCourse } from "./useCourse";
 
-const lessonUrl = (course: Course, lessonId: string) =>
-  `/courses/${encodeURIComponent(course.id)}?lesson=${encodeURIComponent(lessonId)}`;
+import { lessonUrl } from "./links.ts";
 const duration = (minutes: number) => {
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
@@ -145,7 +143,7 @@ export function Courses() {
         </div>
         <div className="course-start">
           <CourseProgress completed={completed} total={course.lessons.length} />
-          <Link className="button" to={lessonUrl(course, next.id)}>
+          <Link className="button" to={lessonUrl(course.id, next.id)}>
             {completed === course.lessons.length
               ? "Revisit first lesson"
               : completed
@@ -202,7 +200,7 @@ export function Courses() {
                 <ol className="course-lesson-list">
                   {lessons.map((l) => (
                     <li key={l.id}>
-                      <Link to={lessonUrl(course, l.id)}>
+                      <Link to={lessonUrl(course.id, l.id)}>
                         <span
                           className="course-lesson-number"
                           aria-label={
@@ -274,7 +272,7 @@ export function Courses() {
                 .map((l) => (
                   <Link
                     key={l.id}
-                    to={lessonUrl(course, l.id)}
+                    to={lessonUrl(course.id, l.id)}
                     aria-current={l.id === lesson.id ? "page" : undefined}
                   >
                     <span
@@ -355,7 +353,7 @@ export function Courses() {
             {index > 0 && (
               <Link
                 className="text-link"
-                to={lessonUrl(course, course.lessons[index - 1].id)}
+                to={lessonUrl(course.id, course.lessons[index - 1].id)}
               >
                 <ArrowLeft size={14} /> Previous lesson
               </Link>
@@ -363,7 +361,7 @@ export function Courses() {
             {index < course.lessons.length - 1 ? (
               <Link
                 className="text-link"
-                to={lessonUrl(course, course.lessons[index + 1].id)}
+                to={lessonUrl(course.id, course.lessons[index + 1].id)}
               >
                 Next lesson <ArrowRight size={14} />
               </Link>

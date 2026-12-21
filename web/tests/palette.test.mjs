@@ -16,8 +16,20 @@ const member = {
       category: "Languages",
     },
   ],
+  courses: [
+    {
+      id: "databases",
+      topic: "databases",
+      title: "Database internals: storage, transactions, and recovery",
+    },
+    {
+      id: "os",
+      topic: "os",
+      title: "Operating systems: processes, memory, and I/O",
+    },
+  ],
 };
-const guest = { user: null, topics: member.topics };
+const guest = { user: null, topics: member.topics, courses: member.courses };
 
 test("an empty query returns the full command list in order", () => {
   const commands = buildCommands(member);
@@ -130,6 +142,62 @@ test("every topic becomes a jump command to its filtered library view", () => {
     assert.equal(jump.to, `/questions?topic=${topic.id}`);
     assert.equal(jump.kind, "navigate");
   }
+});
+
+test("every course becomes a jump command to its course page", () => {
+  const commands = buildCommands(member);
+  const courseCommands = commands.filter((command) =>
+    command.id.startsWith("course-"),
+  );
+  assert.equal(courseCommands.length, member.courses.length);
+  for (const course of member.courses) {
+    const jump = courseCommands.find(
+      (command) => command.id === `course-${course.id}`,
+    );
+    assert.ok(jump);
+    assert.equal(jump.label, course.title);
+    assert.equal(jump.to, `/courses/${course.id}`);
+    assert.equal(jump.kind, "navigate");
+    // "courses" resolves to GraduationCap in the palette UI.
+    assert.equal(jump.icon, "courses");
+  }
+});
+
+test("zero courses produce no course commands", () => {
+  const commands = buildCommands({ ...member, courses: [] });
+  assert.deepEqual(
+    commands.filter((command) => command.id.startsWith("course-")),
+    [],
+  );
+  // The rest of the palette still stands.
+  assert.ok(commands.some((command) => command.id === "nav-courses"));
+  assert.equal(commands.length, buildCommands({ ...member, courses: [] }).length);
+});
+
+test("a course-title substring filters to that course's command", () => {
+  // "transactions" appears only in the databases course title.
+  assert.deepEqual(
+    filterCommands(buildCommands(member), "transactions").map(
+      (command) => command.id,
+    ),
+    ["course-databases"],
+  );
+});
+
+test("course commands rank after topic commands and before the theme toggle", () => {
+  // Pinned order: topics (practice entry) → courses (curriculum entry) →
+  // theme. Every topic must precede every course.
+  const ids = buildCommands(member).map((command) => command.id);
+  const lastTopic = Math.max(
+    ...ids.flatMap((id, index) =>
+      id.startsWith("topic-") ? [index] : [],
+    ),
+  );
+  const firstCourse = ids.findIndex((command) => command.startsWith("course-"));
+  const theme = ids.indexOf("theme");
+  assert.ok(lastTopic !== -1 && firstCourse !== -1);
+  assert.ok(lastTopic < firstCourse);
+  assert.ok(theme > firstCourse);
 });
 
 test("command ids are unique and every command has a label and icon", () => {
