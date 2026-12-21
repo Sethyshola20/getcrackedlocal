@@ -98,14 +98,19 @@ func (s *Server) importData(w http.ResponseWriter, r *http.Request) {
 		respondError(w, err)
 		return
 	}
+	// skippedAttempts is kept for backwards compatibility as the aggregate of
+	// skippedDuplicates + skippedInvalid; new consumers should read the split
+	// fields, which say WHY an entry was skipped.
 	write(w, 200, map[string]any{"imported": map[string]any{
-		"attempts":         counts.Attempts,
-		"progressInserted": counts.ProgressInserted,
-		"progressMerged":   counts.ProgressMerged,
-		"notes":            counts.Notes,
-		"lessonProgress":   counts.LessonProgress,
-		"skippedAttempts":  counts.SkippedAttempts,
-		"skippedUnknown":   counts.SkippedUnknown,
-		"exportedAt":       counts.ExportedAt,
+		"attempts":          counts.Attempts,
+		"progressInserted":  counts.ProgressInserted,
+		"progressMerged":    counts.ProgressMerged,
+		"notes":             counts.Notes,
+		"lessonProgress":    counts.LessonProgress,
+		"skippedAttempts":   counts.SkippedDuplicates + counts.SkippedInvalid,
+		"skippedDuplicates": counts.SkippedDuplicates,
+		"skippedInvalid":    counts.SkippedInvalid,
+		"skippedUnknown":    counts.SkippedUnknown,
+		"exportedAt":        counts.ExportedAt,
 	}})
 }

@@ -11,6 +11,8 @@ function counts(overrides = {}) {
     notes: 0,
     lessonProgress: 0,
     skippedAttempts: 0,
+    skippedDuplicates: 0,
+    skippedInvalid: 0,
     skippedUnknown: 0,
     ...overrides,
   };
@@ -36,17 +38,46 @@ test("merged progress reads as kept, not re-added", () => {
   );
 });
 
-test("skipped entries are reported once with their reason", () => {
+test("each skip reason is named with its own count", () => {
   assert.equal(
-    summarizeRestore(counts({ attempts: 1, skippedAttempts: 4, skippedUnknown: 1 })),
-    "Restored 1 answer. Skipped 5 items (already present, unknown, or invalid).",
+    summarizeRestore(
+      counts({
+        attempts: 1,
+        skippedDuplicates: 3,
+        skippedInvalid: 1,
+        skippedUnknown: 2,
+      }),
+    ),
+    "Restored 1 answer. 3 duplicates already present, 1 entry dropped as unreadable, 2 entries unknown to the catalog.",
+  );
+});
+
+test("duplicates read as already present, not dropped", () => {
+  assert.equal(
+    summarizeRestore(counts({ attempts: 2, skippedDuplicates: 4 })),
+    "Restored 2 answers. 4 duplicates already present.",
+  );
+  assert.equal(
+    summarizeRestore(counts({ attempts: 1, skippedDuplicates: 1 })),
+    "Restored 1 answer. 1 duplicate already present.",
+  );
+});
+
+test("invalid entries read as dropped as unreadable", () => {
+  assert.equal(
+    summarizeRestore(counts({ notes: 1, skippedInvalid: 2 })),
+    "Restored 1 note. 2 entries dropped as unreadable.",
   );
 });
 
 test("a fully duplicated import says so instead of claiming a restore", () => {
   assert.equal(
-    summarizeRestore(counts({ skippedAttempts: 7 })),
-    "Nothing new to restore; skipped 7 items.",
+    summarizeRestore(counts({ skippedDuplicates: 7 })),
+    "Nothing new to restore; 7 duplicates already present.",
+  );
+  assert.equal(
+    summarizeRestore(counts({ skippedInvalid: 2 })),
+    "Nothing new to restore; 2 entries dropped as unreadable.",
   );
   assert.equal(summarizeRestore(counts()), "Nothing new to restore.");
 });

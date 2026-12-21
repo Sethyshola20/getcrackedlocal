@@ -24,10 +24,17 @@ type RestoreInput struct {
 // interface can show an honest receipt instead of a bare "ok".
 type RestoreCounts struct {
 	Attempts, ProgressInserted, ProgressMerged, Notes, LessonProgress int
-	// SkippedAttempts counts payload attempts dropped because this learner
-	// already holds an identical row (same question, score, created_at,
-	// answer, choices and elapsed).
-	SkippedAttempts int
+	// SkippedDuplicates counts payload attempts NOT stored because this
+	// learner already holds an identical row (same question, score,
+	// created_at, answer, choices and elapsed). Nothing was lost: the row
+	// is already present.
+	SkippedDuplicates int
+	// SkippedInvalid counts payload attempts dropped because they are not
+	// restorable as-is: an attempt whose createdAt is missing (or
+	// unparseable upstream) violates no DB constraint but leaves the row
+	// without the timestamp half of its natural key, so it is dropped and
+	// reported instead of stored with an empty timestamp.
+	SkippedInvalid int
 	// SkippedUnknown counts payload entries pointing at question or lesson
 	// ids the catalog does not contain; the catalog is fixed content, so
 	// unknown ids are skipped, never errors.
@@ -64,7 +71,7 @@ func (s *Practice) Restore(ctx context.Context, learner domain.LearnerID, in Res
 			// activity feed's anchor, so an attempt without one is dropped
 			// and reported rather than stored with an empty timestamp.
 			if a.CreatedAt.IsZero() {
-				counts.SkippedAttempts++
+				counts.SkippedInvalid++
 				continue
 			}
 			a.LearnerID = learner
@@ -73,7 +80,7 @@ func (s *Practice) Restore(ctx context.Context, learner domain.LearnerID, in Res
 				return err
 			}
 			if duplicate {
-				counts.SkippedAttempts++
+				counts.SkippedDuplicates++
 				continue
 			}
 			if _, err := tx.AddAttempt(ctx, a); err != nil {

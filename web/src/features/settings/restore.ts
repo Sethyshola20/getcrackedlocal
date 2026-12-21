@@ -8,12 +8,33 @@ export type RestoreCounts = {
   progressMerged: number;
   notes: number;
   lessonProgress: number;
+  // skippedAttempts is the server's backwards-compatible aggregate
+  // (skippedDuplicates + skippedInvalid); the two fields below carry the
+  // actual reason, so the summary never has to guess from the total.
   skippedAttempts: number;
+  skippedDuplicates: number;
+  skippedInvalid: number;
   skippedUnknown: number;
 };
 
-function count(n: number, word: string): string {
-  return `${n} ${word}${n === 1 ? "" : "s"}`;
+function count(n: number, word: string, plural: string = `${word}s`): string {
+  return `${n} ${n === 1 ? word : plural}`;
+}
+
+// skippedClauses names every skipped group separately, each with its own
+// count and reason: duplicates were not lost (the row is already present),
+// invalid rows were dropped because they cannot be restored as-is, unknown
+// ids point outside the catalog. The clause list is empty when nothing was
+// skipped.
+function skippedClauses(counts: RestoreCounts): string[] {
+  const clauses: string[] = [];
+  if (counts.skippedDuplicates > 0)
+    clauses.push(`${count(counts.skippedDuplicates, "duplicate")} already present`);
+  if (counts.skippedInvalid > 0)
+    clauses.push(`${count(counts.skippedInvalid, "entry", "entries")} dropped as unreadable`);
+  if (counts.skippedUnknown > 0)
+    clauses.push(`${count(counts.skippedUnknown, "entry", "entries")} unknown to the catalog`);
+  return clauses;
 }
 
 // summarizeRestore renders the import receipt as a single toast line. It
@@ -28,17 +49,14 @@ export function summarizeRestore(counts: RestoreCounts): string {
     parts.push(`progress kept for ${count(counts.progressMerged, "question")}`);
   if (counts.notes > 0) parts.push(count(counts.notes, "note"));
   if (counts.lessonProgress > 0) parts.push(count(counts.lessonProgress, "lesson"));
+  const clauses = skippedClauses(counts);
   if (parts.length === 0) {
-    const skipped = counts.skippedAttempts + counts.skippedUnknown;
-    return skipped > 0
-      ? `Nothing new to restore; skipped ${count(skipped, "item")}.`
+    return clauses.length > 0
+      ? `Nothing new to restore; ${clauses.join(", ")}.`
       : "Nothing new to restore.";
   }
   const summary = `Restored ${parts.join(", ")}.`;
-  const skipped = counts.skippedAttempts + counts.skippedUnknown;
-  // "Skipped" covers duplicates, unknown ids, and rows dropped for a missing
-  // timestamp — the line must not imply the data was kept.
-  return skipped > 0
-    ? `${summary} Skipped ${count(skipped, "item")} (already present, unknown, or invalid).`
-    : summary;
+  // Each skip reason is spelled out so the line never implies the data was
+  // kept when it was dropped, or lost when it was already present.
+  return clauses.length > 0 ? `${summary} ${clauses.join(", ")}.` : summary;
 }

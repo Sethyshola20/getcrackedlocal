@@ -802,7 +802,10 @@
                         "notes",
                         "lessonProgress",
                         "skippedAttempts",
-                        "skippedUnknown"
+                        "skippedDuplicates",
+                        "skippedInvalid",
+                        "skippedUnknown",
+                        "exportedAt"
                       ],
                       "properties": {
                         "attempts": {
@@ -821,7 +824,16 @@
                           "type": "integer"
                         },
                         "skippedAttempts": {
-                          "type": "integer"
+                          "type": "integer",
+                          "description": "Backwards-compatible aggregate: skippedDuplicates + skippedInvalid. Prefer the split fields."
+                        },
+                        "skippedDuplicates": {
+                          "type": "integer",
+                          "description": "Attempts not stored because an identical row (same question, score, createdAt, answer, choices, elapsed) is already present; nothing was lost."
+                        },
+                        "skippedInvalid": {
+                          "type": "integer",
+                          "description": "Attempts dropped as unreadable: missing or unparseable createdAt, so the row would lack the timestamp half of its natural key."
                         },
                         "skippedUnknown": {
                           "type": "integer"
