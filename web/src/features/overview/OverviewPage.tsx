@@ -20,8 +20,10 @@ import { QuestionRow } from "../library/components/QuestionRow";
 import { TopicCard } from "../library/components/TopicCard";
 import { PathCard } from "../paths/PathCard";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
+import { ContinueBar } from "./ContinueBar";
 import { OnboardingCard } from "./OnboardingCard";
 import { focusSuggestion, topicMastery } from "./knowledge";
+import { clearedLevels, milestonesFromProgress } from "./milestones";
 import { StackIllustration } from "./StackIllustration";
 
 export function Overview() {
@@ -31,6 +33,15 @@ export function Overview() {
   const navigate = useNavigate();
   const topicStats = topicMastery(data.questions, data.progress, data.topics);
   const focus = focusSuggestion(topicStats);
+  // The current milestone, if the data carries one; it replaces the
+  // mastered stat's sub-line below (value and progress bar stay).
+  const milestone = milestonesFromProgress(
+    data.questions,
+    data.progress,
+    data.topics,
+    data.stats,
+  );
+  const levelChips = clearedLevels(data.questions, data.progress, data.topics);
   const recommendations = [
     data.questions.find((q) => q.id === "rust-publication"),
     data.questions.find((q) => q.id === "architecture-pointer-chase"),
@@ -101,6 +112,7 @@ export function Overview() {
         </div>
         <StackIllustration />
       </section>
+      <ContinueBar />
       <div className="stats-grid">
         <Stat
           label="Questions to explore"
@@ -113,9 +125,11 @@ export function Overview() {
           value={String(completed)}
           icon={CheckCheck}
           sub={
-            completed
-              ? `${Math.round((completed / data.questions.length) * 100)}% of the library`
-              : "The first one starts a habit."
+            milestone
+              ? milestone.sentence
+              : completed
+                ? `${Math.round((completed / data.questions.length) * 100)}% of the library`
+                : "The first one starts a habit."
           }
           progress={completed / data.questions.length}
         />
@@ -202,6 +216,24 @@ export function Overview() {
                   >
                     {stat.masteryPct}%
                   </span>
+                  {(levelChips[i] ?? []).map((chip) => (
+                    <span
+                      key={chip.level}
+                      title={chip.level}
+                      style={{
+                        flexShrink: 0,
+                        fontSize: 9,
+                        fontFamily: "var(--mono)",
+                        color: "var(--muted)",
+                        border: "1px solid var(--border)",
+                        borderRadius: 4,
+                        padding: "2px 6px",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      {chip.label}
+                    </span>
+                  ))}
                 </div>
               );
             })}
