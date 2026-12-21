@@ -104,151 +104,162 @@ export function SettingsPage() {
         <div>
           <div className="eyebrow">MAKE ROOM FOR YOUR CURIOSITY</div>
           <h1>Your workspace, your pace.</h1>
-          <p>A few details to make your learning feel like yours.</p>
+          <p>
+            {data.user
+              ? "A few details to make your learning feel like yours."
+              : "Theme is saved on this device. Everything else needs an account."}
+          </p>
         </div>
       </div>
-      {data.user ? (
-        <div className="settings-panel">
-          <div className="settings-section">
-            <h2>Theme</h2>
-            <p>Light or dark, your call. It applies instantly and sticks.</p>
-            <div className="theme-toggle" role="group" aria-label="Color theme">
-              <button
-                type="button"
-                className={cx("theme-option", theme === "light" && "active")}
-                aria-pressed={theme === "light"}
-                onClick={() => pickTheme("light")}
-              >
-                <Sun size={15} />
-                Light
-              </button>
-              <button
-                type="button"
-                className={cx("theme-option", theme === "dark" && "active")}
-                aria-label="Dark theme"
-                aria-pressed={theme === "dark"}
-                onClick={() => pickTheme("dark")}
-              >
-                <Moon size={15} />
-                Dark
-              </button>
-            </div>
-          </div>
-          <div className="settings-section">
-            <h2>Review pace</h2>
-            <p>
-              How quickly questions come back. Gentle reviews sooner,
-              aggressive later — a miss is always due tomorrow. Applies from
-              the next question you answer; already scheduled reviews keep
-              their dates.
-            </p>
-            <div className="theme-toggle" role="group" aria-label="Review pace">
-              {REVIEW_PACE_OPTIONS.map((option) => (
-                <button
-                  type="button"
-                  key={option.value}
-                  className={cx("theme-option", pace === option.value && "active")}
-                  aria-pressed={pace === option.value}
-                  onClick={() => pickPace(option.value)}
-                >
-                  <Gauge size={15} />
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <form onSubmit={save}>
-            <div className="settings-section">
-              <h2>Profile & practice</h2>
-              <p>Your daily activity follows your selected time zone.</p>
-              <label>
-                Display name
-                <input
-                  required
-                  minLength={2}
-                  maxLength={40}
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                />
-              </label>
-              <label>
-                Email address
-                <input disabled value={data.user.email} />
-              </label>
-              <div className="settings-fields">
-                <label>
-                  Daily question goal
-                  <input
-                    type="number"
-                    required
-                    min={1}
-                    max={30}
-                    value={goal}
-                    onChange={(e) => setGoal(Number(e.target.value))}
-                  />
-                </label>
-                <label>
-                  Time zone
-                  <input
-                    required
-                    value={timezone}
-                    onChange={(e) => setTimezone(e.target.value)}
-                    placeholder="Europe/Paris"
-                    list="timezones"
-                  />
-                  <datalist id="timezones">
-                    {[
-                      "UTC",
-                      "Europe/Paris",
-                      "Europe/London",
-                      "America/New_York",
-                      "America/Chicago",
-                      "America/Los_Angeles",
-                      "Asia/Tokyo",
-                      "Asia/Singapore",
-                      "Asia/Kolkata",
-                      "Australia/Sydney",
-                    ].map((z) => (
-                      <option value={z} key={z} />
-                    ))}
-                  </datalist>
-                </label>
-              </div>
-              {error && (
-                <p className="form-error" role="alert">
-                  {error}
-                </p>
-              )}
-              <Button type="submit" disabled={busy}>
-                {busy ? (
-                  <LoaderCircle size={16} className="spin" />
-                ) : (
-                  <>
-                    Save settings <Check size={16} />
-                  </>
-                )}
-              </Button>
-            </div>
-          </form>
-          <div className="settings-section export-section">
-            <h2>Your learning belongs to you.</h2>
-            <p>
-              Download your profile, question progress, and complete answer
-              history as JSON.
-            </p>
-            <a className="button secondary" href="/api/export" download>
-              <ArrowDownToLine size={16} />
-              Export my progress
-            </a>
-          </div>
-          <div className="settings-section">
-            <button className="logout-button" onClick={logout}>
-              <LogOut size={16} />
-              Sign out of this workspace
+      <div className="settings-panel">
+        <div className="settings-section">
+          <h2>Theme</h2>
+          <p>
+            {data.user
+              ? "Light or dark, your call. It applies instantly and sticks."
+              : "Light or dark, your call. It applies instantly and stays on this device — no account needed."}
+          </p>
+          <div className="theme-toggle" role="group" aria-label="Color theme">
+            <button
+              type="button"
+              className={cx("theme-option", theme === "light" && "active")}
+              aria-pressed={theme === "light"}
+              onClick={() => pickTheme("light")}
+            >
+              <Sun size={15} />
+              Light
+            </button>
+            <button
+              type="button"
+              className={cx("theme-option", theme === "dark" && "active")}
+              aria-label="Dark theme"
+              aria-pressed={theme === "dark"}
+              onClick={() => pickTheme("dark")}
+            >
+              <Moon size={15} />
+              Dark
             </button>
           </div>
         </div>
-      ) : (
+        {data.user ? (
+          <>
+            <div className="settings-section">
+              <h2>Review pace</h2>
+              <p>
+                How quickly questions come back. Gentle reviews sooner,
+                aggressive later — a miss is always due tomorrow. Applies from
+                the next question you answer; already scheduled reviews keep
+                their dates.
+              </p>
+              <div className="theme-toggle" role="group" aria-label="Review pace">
+                {REVIEW_PACE_OPTIONS.map((option) => (
+                  <button
+                    type="button"
+                    key={option.value}
+                    className={cx("theme-option", pace === option.value && "active")}
+                    aria-pressed={pace === option.value}
+                    onClick={() => pickPace(option.value)}
+                  >
+                    <Gauge size={15} />
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <form onSubmit={save}>
+              <div className="settings-section">
+                <h2>Profile & practice</h2>
+                <p>Your daily activity follows your selected time zone.</p>
+                <label>
+                  Display name
+                  <input
+                    required
+                    minLength={2}
+                    maxLength={40}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                  />
+                </label>
+                <label>
+                  Email address
+                  <input disabled value={data.user.email} />
+                </label>
+                <div className="settings-fields">
+                  <label>
+                    Daily question goal
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      max={30}
+                      value={goal}
+                      onChange={(e) => setGoal(Number(e.target.value))}
+                    />
+                  </label>
+                  <label>
+                    Time zone
+                    <input
+                      required
+                      value={timezone}
+                      onChange={(e) => setTimezone(e.target.value)}
+                      placeholder="Europe/Paris"
+                      list="timezones"
+                    />
+                    <datalist id="timezones">
+                      {[
+                        "UTC",
+                        "Europe/Paris",
+                        "Europe/London",
+                        "America/New_York",
+                        "America/Chicago",
+                        "America/Los_Angeles",
+                        "Asia/Tokyo",
+                        "Asia/Singapore",
+                        "Asia/Kolkata",
+                        "Australia/Sydney",
+                      ].map((z) => (
+                        <option value={z} key={z} />
+                      ))}
+                    </datalist>
+                  </label>
+                </div>
+                {error && (
+                  <p className="form-error" role="alert">
+                    {error}
+                  </p>
+                )}
+                <Button type="submit" disabled={busy}>
+                  {busy ? (
+                    <LoaderCircle size={16} className="spin" />
+                  ) : (
+                    <>
+                      Save settings <Check size={16} />
+                    </>
+                  )}
+                </Button>
+              </div>
+            </form>
+            <div className="settings-section export-section">
+              <h2>Your learning belongs to you.</h2>
+              <p>
+                Download your profile, question progress, private notes, and
+                complete answer history as JSON.
+              </p>
+              <a className="button secondary" href="/api/export" download>
+                <ArrowDownToLine size={16} />
+                Export my progress
+              </a>
+            </div>
+            <div className="settings-section">
+              <button className="logout-button" onClick={logout}>
+                <LogOut size={16} />
+                Sign out of this workspace
+              </button>
+            </div>
+          </>
+        ) : null}
+      </div>
+      {!data.user && (
         <Empty
           icon={Settings2}
           title="A workspace with your name on it."
