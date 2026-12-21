@@ -12,7 +12,7 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { formats, levels } from "../../entities/curriculum/labels";
 import { useOverlays } from "../../shared/state/OverlayProvider";
@@ -23,6 +23,7 @@ import { LevelPlacement } from "./components/LevelPlacement";
 import { QuestionRow } from "./components/QuestionRow";
 import { ReviewQueue } from "./components/ReviewQueue";
 import { TopicCard } from "./components/TopicCard";
+import { useLibraryKeyboard } from "./useLibraryKeyboard";
 import { computeReviewStats, noteOnlyExcerpts, selectQuestions } from "./model";
 
 export function Library({ mode }: { mode?: "saved" | "review" }) {
@@ -57,6 +58,28 @@ export function Library({ mode }: { mode?: "saved" | "review" }) {
   );
   const pages = Math.max(1, Math.ceil(questions.length / 12));
   const safePage = Math.min(page, pages);
+  const pageRows = questions.slice((safePage - 1) * 12, safePage * 12);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  // Any filter, mode, view or page change reshapes the visible list: the
+  // keyboard cursor resets (selection.ts documents the none-not-row-0 choice).
+  const filterSignature = [
+    topic,
+    difficulty,
+    format,
+    status,
+    mode ?? "",
+    view ?? "",
+    String(safePage),
+    search,
+  ].join("\u0000");
+  const { selected: cursor, rowRefs, announcement } = useLibraryKeyboard({
+    ids: pageRows.map((q) => q.id),
+    titles: pageRows.map((q) => q.title),
+    filterSignature,
+    listRef,
+    searchRef,
+  });
   useEffect(() => {
     setPage(1);
   }, [search, topic, difficulty, format, status, mode]);
@@ -168,6 +191,7 @@ export function Library({ mode }: { mode?: "saved" | "review" }) {
             <div className="filter-search">
               <Search size={16} />
               <input
+                ref={searchRef}
                 aria-label="Search the question library"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -263,23 +287,28 @@ export function Library({ mode }: { mode?: "saved" | "review" }) {
           </div>
           {questions.length ? (
             <>
-              <div className="question-table">
+              <div className="question-table" ref={listRef}>
                 <div className="table-header">
                   <span>QUESTION</span>
                   <span>DIFFICULTY</span>
                   <span>FORMAT</span>
                   <span />
                 </div>
-                {questions
-                  .slice((safePage - 1) * 12, safePage * 12)
-                  .map((q) => (
-                    <QuestionRow
-                      key={q.id}
-                      question={q}
-                      noteHit={noteExcerpts[q.id]}
-                    />
-                  ))}
+                {pageRows.map((q, index) => (
+                  <QuestionRow
+                    key={q.id}
+                    question={q}
+                    noteHit={noteExcerpts[q.id]}
+                    selected={index === cursor}
+                    rowRef={(el) => {
+                      rowRefs.current[index] = el;
+                    }}
+                  />
+                ))}
               </div>
+              <span className="sr-only" role="status" aria-live="polite">
+                {announcement}
+              </span>
               <div className="pagination">
                 <span>
                   Showing {(safePage - 1) * 12 + 1}–

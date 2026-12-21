@@ -23,7 +23,9 @@ export function isHelpShortcut(key: string, shiftKey: boolean): boolean {
  * The rows shown in the help overlay. Only shortcuts that actually exist:
  * ⌘K / Ctrl-K opens the command palette (OverlayProvider), 1-9 / Enter / j-k
  * drive the question page (features/practice/keyboard.ts, also surfaced by the
- * page's own hint line), Escape closes dialogs (Modal + OverlayProvider).
+ * page's own hint line), j-k / Enter / s / "/" drive the library list cursor
+ * (features/library/useLibraryKeyboard.ts), Escape closes dialogs (Modal +
+ * OverlayProvider) and drops the library cursor.
  */
 export function buildShortcutRows(): ShortcutRow[] {
   return [
@@ -33,6 +35,11 @@ export function buildShortcutRows(): ShortcutRow[] {
     { keys: ["1-9"], description: "Select an option (question page)" },
     { keys: ["Enter"], description: "Submit the answer (question page)" },
     { keys: ["j", "k"], description: "Next / previous (question page)" },
-    { keys: ["Escape"], description: "Close dialogs" },
+    // Page-local: these work in the question library only.
+    { keys: ["j", "k", "↓", "↑"], description: "Move the row selection (library)" },
+    { keys: ["Enter", "o"], description: "Open the selected question (library)" },
+    { keys: ["s"], description: "Bookmark the selected question (library)" },
+    { keys: ["/"], description: "Focus the search box (library)" },
+    { keys: ["Escape"], description: "Close dialogs · clear library selection" },
   ];
 }
