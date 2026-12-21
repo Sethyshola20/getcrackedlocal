@@ -3,6 +3,7 @@ import { createContext, useContext, useEffect, useState } from "react";
 type Dialog =
   | { kind: "auth" }
   | { kind: "search" }
+  | { kind: "palette" }
   | { kind: "session"; topic: string }
   | null;
 type Overlays = {
@@ -10,6 +11,7 @@ type Overlays = {
   message: string;
   auth: () => void;
   openSearch: () => void;
+  openPalette: () => void;
   session: (topic?: string) => void;
   toast: (message: string) => void;
   closeDialog: () => void;
@@ -34,7 +36,7 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         setDialog((current) =>
-          current?.kind === "search" ? null : { kind: "search" },
+          current?.kind === "palette" ? null : { kind: "palette" },
         );
       }
       if (e.key === "Escape") setDialog(null);
@@ -49,6 +51,7 @@ export function OverlayProvider({ children }: { children: ReactNode }) {
         message,
         auth: () => setDialog({ kind: "auth" }),
         openSearch: () => setDialog({ kind: "search" }),
+        openPalette: () => setDialog({ kind: "palette" }),
         session: (topic = "") => setDialog({ kind: "session", topic }),
         toast: setMessage,
         closeDialog: () => setDialog(null),

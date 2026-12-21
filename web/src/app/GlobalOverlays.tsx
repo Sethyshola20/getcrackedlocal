@@ -1,5 +1,6 @@
 import { Check, X } from "lucide-react";
 import { AuthModal } from "../features/auth/AuthModal";
+import { CommandPalette } from "../features/palette/CommandPalette";
 import { SearchModal } from "../features/search/SearchModal";
 import { SessionModal } from "../features/sessions/SessionModal";
 import { useOverlays } from "../shared/state/OverlayProvider";
@@ -10,6 +11,7 @@ export function GlobalOverlays() {
     <>
       {dialog?.kind === "auth" && <AuthModal close={closeDialog} />}
       {dialog?.kind === "search" && <SearchModal close={closeDialog} />}
+      {dialog?.kind === "palette" && <CommandPalette close={closeDialog} />}
       {dialog?.kind === "session" && (
         <SessionModal initialTopic={dialog.topic} close={closeDialog} />
       )}
