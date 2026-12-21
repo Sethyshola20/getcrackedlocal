@@ -19,6 +19,7 @@ import { useOverlays } from "../../shared/state/OverlayProvider";
 import { Button } from "../../shared/ui/Button";
 import { Empty } from "../../shared/ui/Empty";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
+import { LevelPlacement } from "./components/LevelPlacement";
 import { QuestionRow } from "./components/QuestionRow";
 import { ReviewQueue } from "./components/ReviewQueue";
 import { TopicCard } from "./components/TopicCard";
@@ -144,11 +145,14 @@ export function Library({ mode }: { mode?: "saved" | "review" }) {
           }
         />
       ) : view === "topics" && !mode ? (
-        <div className="all-topic-grid">
-          {data.topics.map((t) => (
-            <TopicCard key={t.id} topic={t} />
-          ))}
-        </div>
+        <>
+          <LevelPlacement />
+          <div className="all-topic-grid">
+            {data.topics.map((t) => (
+              <TopicCard key={t.id} topic={t} />
+            ))}
+          </div>
+        </>
       ) : (
         <>
           <div className="library-filters">
